@@ -70,7 +70,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.text('Évaluation 15'),
+      find.byTooltip("Actions sur l'évaluation"),
       250,
       scrollable: find.byType(Scrollable).first,
     );
@@ -88,7 +88,7 @@ void main() {
     expect(repository.fetchCount, 1);
 
     await tester.scrollUntilVisible(
-      find.text('Examen final'),
+      find.byTooltip("Actions sur l'évaluation"),
       250,
       scrollable: find.byType(Scrollable).first,
     );
@@ -140,7 +140,13 @@ void main() {
 
     expect(find.text('12,0 / 20'), findsWidgets);
     expect(find.textContaining('pas encore de tendance'), findsNothing);
-    expect(find.textContaining('voir une tendance'), findsOneWidget);
+    final hint = find.textContaining('voir une tendance');
+    await tester.scrollUntilVisible(
+      hint,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(hint, findsOneWidget);
     expect(find.byType(LineChart), findsNothing);
   });
 

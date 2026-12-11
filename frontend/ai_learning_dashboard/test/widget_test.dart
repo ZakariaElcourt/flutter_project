@@ -61,7 +61,64 @@ AuthController _authenticatedController() {
   )..initialize();
 }
 
+Finder _bottomLabel(String label) =>
+    find.descendant(of: find.byType(AppBottomNav), matching: find.text(label));
+
 void main() {
+  testWidgets('Responsive workspace retains authenticated tabs across widths', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 860);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      AiLearningDashboardApp(
+        authController: _authenticatedController(),
+        repository: TestDashboardRepository(),
+        modulesRepository: _modulesRepository(),
+        aiInsightsRepository: const _FailingAiInsightsRepository(),
+        recommendationsRepository: _recommendationsRepository(),
+        statisticsRepository: _statisticsRepository(),
+        moduleDetailsRepository: MemoryModuleDetailsRepository(),
+        studySessionsRepository: _sessionsRepository(),
+        settingsRepository: _settingsRepository(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(_bottomLabel('Statistiques'));
+    await tester.pumpAndSettle();
+    for (final width in [360.0, 390.0, 430.0, 768.0, 1024.0, 1440.0]) {
+      tester.view.physicalSize = Size(width, 860);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Mes statistiques'),
+        findsOneWidget,
+        reason: '$width px',
+      );
+      expect(
+        find.byKey(const ValueKey('assistant-chat-launcher')),
+        findsOneWidget,
+      );
+      if (width < 768) {
+        expect(find.byType(AppBottomNav), findsOneWidget);
+        expect(find.byType(NavigationRail), findsNothing);
+      } else {
+        final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
+        expect(rail.selectedIndex, 3);
+        expect(rail.extended, width >= 1100);
+        expect(find.byType(AppBottomNav), findsNothing);
+      }
+      expect(tester.takeException(), isNull, reason: 'layout at $width px');
+    }
+    final rail = find.byType(NavigationRail);
+    await tester.tap(
+      find.descendant(of: rail, matching: find.byTooltip('Modules')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Mes modules'), findsOneWidget);
+  });
+
   testWidgets('Affiche les données réelles reçues par le Dashboard', (
     WidgetTester tester,
   ) async {
@@ -90,7 +147,12 @@ void main() {
     expect(find.text("Temps total d'étude"), findsOneWidget);
     expect(find.text('Ajouter une évaluation'), findsOneWidget);
 
-    final scrollable = find.byType(Scrollable).first;
+    final scrollable = find
+        .descendant(
+          of: find.byType(DashboardScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
     await tester.scrollUntilVisible(
       find.text('Évolution des notes'),
       250,
@@ -117,6 +179,8 @@ void main() {
   testWidgets('La navigation inférieure ouvre chaque destination', (
     WidgetTester tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 860));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       AiLearningDashboardApp(
         authController: _authenticatedController(),
@@ -132,7 +196,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Modules').last);
+    await tester.tap(_bottomLabel('Modules'));
     await tester.pumpAndSettle();
     expect(find.text('Mes modules'), findsOneWidget);
 
@@ -146,12 +210,12 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Séances'));
+    await tester.tap(_bottomLabel('Séances'));
     await tester.pumpAndSettle();
     expect(find.text('Séances de révision'), findsOneWidget);
     expect(find.text('Aucune séance enregistrée'), findsOneWidget);
 
-    await tester.tap(find.text('IA'));
+    await tester.tap(_bottomLabel('IA'));
     await tester.pumpAndSettle();
     expect(find.text('Intelligence artificielle'), findsOneWidget);
     expect(find.text('Impossible de charger les résultats IA'), findsOneWidget);
@@ -164,12 +228,12 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('Profil'));
+    await tester.tap(_bottomLabel('Profil'));
     await tester.pumpAndSettle();
     expect(find.text('Profil et paramètres'), findsOneWidget);
     expect(find.text('Aucun profil étudiant'), findsOneWidget);
 
-    await tester.tap(find.text('Accueil'));
+    await tester.tap(_bottomLabel('Accueil'));
     await tester.pumpAndSettle();
     expect(find.text('Tableau de bord'), findsOneWidget);
   });
@@ -177,6 +241,8 @@ void main() {
   testWidgets('Recharge le Dashboard au retour depuis un autre onglet', (
     WidgetTester tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 860));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     final repository = TestDashboardRepository();
     await tester.pumpWidget(
       AiLearningDashboardApp(
@@ -193,9 +259,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.dashboardFetchCount, 1);
 
-    await tester.tap(find.text('Modules').last);
+    await tester.tap(_bottomLabel('Modules'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Accueil'));
+    await tester.tap(_bottomLabel('Accueil'));
     await tester.pumpAndSettle();
 
     expect(repository.dashboardFetchCount, 2);
@@ -204,6 +270,8 @@ void main() {
   testWidgets('Recharge les modules en ouvrant l’onglet Séances', (
     WidgetTester tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 860));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     final modulesRepository = MemoryModulesRepository();
     await tester.pumpWidget(
       AiLearningDashboardApp(
@@ -226,7 +294,7 @@ void main() {
         coefficient: 2,
       ),
     );
-    await tester.tap(find.text('Séances'));
+    await tester.tap(_bottomLabel('Séances'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
@@ -237,6 +305,8 @@ void main() {
   testWidgets('Les onglets Statistiques et Profil sont accessibles', (
     WidgetTester tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 860));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       AiLearningDashboardApp(
         authController: _authenticatedController(),
@@ -251,16 +321,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Statistiques'));
+    await tester.tap(_bottomLabel('Statistiques'));
     await tester.pumpAndSettle();
     expect(find.text('Mes statistiques'), findsOneWidget);
     expect(find.text('Impossible de charger les statistiques'), findsOneWidget);
 
-    await tester.tap(find.text('IA'));
+    await tester.tap(_bottomLabel('IA'));
     await tester.pumpAndSettle();
     expect(find.text('Intelligence artificielle'), findsOneWidget);
 
-    await tester.tap(find.text('Profil'));
+    await tester.tap(_bottomLabel('Profil'));
     await tester.pumpAndSettle();
     expect(find.text('Profil et paramètres'), findsOneWidget);
     expect(find.text('Aucun profil étudiant'), findsOneWidget);
@@ -291,7 +361,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Profil'));
+    await tester.tap(_bottomLabel('Profil'));
     await tester.pumpAndSettle();
     expect(selectedIndex, 5);
     expect(tester.takeException(), isNull);
@@ -369,7 +439,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final scrollable = find.byType(Scrollable).first;
+    final scrollable = find
+        .descendant(
+          of: find.byType(DashboardScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
     await tester.scrollUntilVisible(
       find.text('Moyennes par module'),
       250,
@@ -418,7 +493,12 @@ void main() {
     expect(repository.createdAssessments.single.moduleId, 1);
     expect(repository.dashboardFetchCount, 2);
 
-    final scrollable = find.byType(Scrollable).first;
+    final scrollable = find
+        .descendant(
+          of: find.byType(DashboardScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
     await tester.scrollUntilVisible(
       find.text('Soutenance IA Appliquée'),
       300,

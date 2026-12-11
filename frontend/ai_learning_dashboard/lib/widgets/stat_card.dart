@@ -64,7 +64,9 @@ class StatCard extends StatelessWidget {
           children: [
             _IconBadge(icon: icon, accentColor: accentColor),
             if (badgeText != null)
-              _MiniBadge(label: badgeText!, color: accentColor),
+              Flexible(
+                child: _MiniBadge(label: badgeText!, color: accentColor),
+              ),
           ],
         ),
         const SizedBox(height: 14),
@@ -133,23 +135,28 @@ class StatCard extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              value,
-              style: textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: colors.navy,
-                letterSpacing: -0.3,
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                value,
+                textAlign: TextAlign.end,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: colors.navy,
+                  letterSpacing: -0.3,
+                ),
               ),
-            ),
-            if (badgeText != null) ...[
-              const SizedBox(height: 4),
-              _MiniBadge(label: badgeText!, color: accentColor),
+              if (badgeText != null) ...[
+                const SizedBox(height: 4),
+                _MiniBadge(label: badgeText!, color: accentColor),
+              ],
             ],
-          ],
+          ),
         ),
       ],
     );

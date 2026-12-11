@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../services/display_preferences_storage.dart';
+
 /// Palette statique claire (conservée pour compatibilité pendant la migration).
 abstract final class AppColors {
-  static const Color navy = Color(0xFF172554);
-  static const Color blue = Color(0xFF2563EB);
+  static const Color navy = Color(0xFF18213B);
+  static const Color blue = Color(0xFF4F46E5);
   static const Color violet = Color(0xFF7C3AED);
-  static const Color background = Color(0xFFF8FAFC);
+  static const Color background = Color(0xFFF7F8FC);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color border = Color(0xFFE2E8F0);
 
@@ -19,7 +21,7 @@ abstract final class AppColors {
   static const Color warningSoft = Color(0xFFFFFBEB);
   static const Color danger = Color(0xFFDC2626);
   static const Color dangerSoft = Color(0xFFFEF2F2);
-  static const Color infoSoft = Color(0xFFEFF6FF);
+  static const Color infoSoft = Color(0xFFEDEEFF);
   static const Color violetSoft = Color(0xFFF5F3FF);
 }
 
@@ -91,7 +93,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
 
   static const AppSemanticColors dark = AppSemanticColors(
     navy: Color(0xFFE2E8F0),
-    blue: Color(0xFF60A5FA),
+    blue: Color(0xFFA5B4FC),
     violet: Color(0xFFA78BFA),
     background: Color(0xFF0B1120),
     surface: Color(0xFF111827),
@@ -106,7 +108,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     warningSoft: Color(0xFF451A03),
     danger: Color(0xFFF87171),
     dangerSoft: Color(0xFF450A0A),
-    infoSoft: Color(0xFF172554),
+    infoSoft: Color(0xFF25234B),
     violetSoft: Color(0xFF2E1065),
     shadowColor: Color(0x33000000),
   );
@@ -196,27 +198,110 @@ extension AppSemanticColorsContext on BuildContext {
 
 /// Construit les [ThemeData] clair et sombre Material 3 de l'application.
 abstract final class AppTheme {
-  static ThemeData get lightTheme => _buildTheme(
+  static ThemeData get lightTheme => light();
+
+  static ThemeData get darkTheme => dark();
+
+  static ThemeData light({
+    AccentChoice accent = AccentChoice.blue,
+    bool highContrast = false,
+  }) => _buildTheme(
     brightness: Brightness.light,
-    semantic: AppSemanticColors.light,
+    accent: accent,
+    highContrast: highContrast,
   );
 
-  static ThemeData get darkTheme => _buildTheme(
+  static ThemeData dark({
+    AccentChoice accent = AccentChoice.blue,
+    bool highContrast = false,
+  }) => _buildTheme(
     brightness: Brightness.dark,
-    semantic: AppSemanticColors.dark,
+    accent: accent,
+    highContrast: highContrast,
   );
 
   static ThemeData _buildTheme({
     required Brightness brightness,
-    required AppSemanticColors semantic,
+    required AccentChoice accent,
+    required bool highContrast,
   }) {
+    final isDark = brightness == Brightness.dark;
+    final base = isDark ? AppSemanticColors.dark : AppSemanticColors.light;
+    final primary = switch ((accent, isDark, highContrast)) {
+      (AccentChoice.blue, true, true) => const Color(0xFFBFDBFE),
+      (AccentChoice.blue, false, true) => const Color(0xFF1E3A8A),
+      (AccentChoice.blue, _, false) => base.blue,
+      (AccentChoice.violet, true, true) => const Color(0xFFDDD6FE),
+      (AccentChoice.violet, false, true) => const Color(0xFF4C1D95),
+      (AccentChoice.violet, true, false) => const Color(0xFFC4B5FD),
+      (AccentChoice.violet, false, false) => const Color(0xFF6D28D9),
+      (AccentChoice.teal, true, true) => const Color(0xFF99F6E4),
+      (AccentChoice.teal, false, true) => const Color(0xFF134E4A),
+      (AccentChoice.teal, true, false) => const Color(0xFF5EEAD4),
+      (AccentChoice.teal, false, false) => const Color(0xFF0F766E),
+    };
+    final tint = switch ((accent, isDark)) {
+      (AccentChoice.blue, _) => base.infoSoft,
+      (AccentChoice.violet, true) => const Color(0xFF31205B),
+      (AccentChoice.violet, false) => const Color(0xFFF3E8FF),
+      (AccentChoice.teal, true) => const Color(0xFF123C3A),
+      (AccentChoice.teal, false) => const Color(0xFFCCFBF1),
+    };
+    final semantic = base.copyWith(
+      blue: primary,
+      infoSoft: tint,
+      textMuted: highContrast ? base.textPrimary : null,
+      textSecondary: highContrast ? base.textPrimary : null,
+      border: highContrast
+          ? (isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569))
+          : null,
+    );
     final colorScheme = ColorScheme.fromSeed(
       seedColor: semantic.blue,
       primary: semantic.blue,
+      onPrimary: isDark ? const Color(0xFF0B1120) : Colors.white,
       secondary: semantic.violet,
+      contrastLevel: highContrast ? 1.0 : 0.0,
       surface: semantic.surface,
       error: semantic.danger,
       brightness: brightness,
+    );
+
+    final typography = Typography.material2021();
+    final systemType = isDark ? typography.white : typography.black;
+    final textTheme = systemType
+        .copyWith(
+          headlineLarge: systemType.headlineLarge?.copyWith(
+            fontWeight: FontWeight.w800,
+            height: 1.12,
+          ),
+          headlineMedium: systemType.headlineMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            height: 1.2,
+          ),
+          headlineSmall: systemType.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+            height: 1.25,
+          ),
+          titleLarge: systemType.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            height: 1.25,
+          ),
+          titleMedium: systemType.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+          bodyLarge: systemType.bodyLarge?.copyWith(height: 1.45),
+          bodyMedium: systemType.bodyMedium?.copyWith(height: 1.45),
+          labelLarge: systemType.labelLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        )
+        .apply(bodyColor: semantic.textPrimary, displayColor: semantic.navy);
+    final actionStyle = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
     );
 
     return ThemeData(
@@ -224,6 +309,21 @@ abstract final class AppTheme {
       brightness: brightness,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: semantic.background,
+      textTheme: textTheme,
+      filledButtonTheme: FilledButtonThemeData(style: actionStyle),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: actionStyle),
+      textButtonTheme: TextButtonThemeData(style: actionStyle),
+      dividerTheme: DividerThemeData(color: semantic.border, thickness: 1),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: isDark
+            ? semantic.surfaceElevated
+            : semantic.textPrimary,
+        contentTextStyle: TextStyle(
+          color: isDark ? semantic.textPrimary : Colors.white,
+        ),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
       extensions: [semantic],
       cardTheme: CardThemeData(
         color: semantic.surface,
@@ -239,6 +339,7 @@ abstract final class AppTheme {
         foregroundColor: semantic.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
+        titleTextStyle: textTheme.titleLarge,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: semantic.surface,
@@ -268,10 +369,10 @@ abstract final class AppTheme {
         }),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: brightness == Brightness.dark
+        backgroundColor: isDark || accent != AccentChoice.blue
             ? semantic.blue
             : semantic.navy,
-        foregroundColor: Colors.white,
+        foregroundColor: isDark ? colorScheme.onPrimary : Colors.white,
         elevation: 4,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),

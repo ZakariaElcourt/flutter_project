@@ -9,6 +9,7 @@ import '../services/study_sessions_repository.dart';
 import '../services/study_reminder_service.dart';
 import 'study_reminders_screen.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_loading_skeleton.dart';
 
 class StudySessionsScreen extends StatefulWidget {
   const StudySessionsScreen({
@@ -29,6 +30,8 @@ class StudySessionsScreen extends StatefulWidget {
 }
 
 class _StudySessionsScreenState extends State<StudySessionsScreen> {
+  _SessionPeriod _period = _SessionPeriod.all;
+
   late final StudySessionsController _controller;
   late final bool _ownsController;
 
@@ -185,10 +188,8 @@ class _StudySessionsScreenState extends State<StudySessionsScreen> {
             ],
           ),
           body: switch (_controller.status) {
-            StudySessionsStatus.loading => Center(
-              child: CircularProgressIndicator(
-                color: context.semanticColors.blue,
-              ),
+            StudySessionsStatus.loading => AppLoadingSkeleton(
+              label: context.l10n.commonLoading,
             ),
             StudySessionsStatus.error => _LoadErrorView(
               message:
@@ -198,6 +199,8 @@ class _StudySessionsScreenState extends State<StudySessionsScreen> {
             StudySessionsStatus.loaded ||
             StudySessionsStatus.empty => _StudySessionsContent(
               controller: _controller,
+              period: _period,
+              onPeriodChanged: (period) => setState(() => _period = period),
               onAdd: () => _openForm(),
               onEdit: (session) => _openForm(session: session),
               onDelete: _confirmDelete,
@@ -219,69 +222,180 @@ class _StudySessionsScreenState extends State<StudySessionsScreen> {
   }
 }
 
+enum _SessionPeriod { all, week, month }
+
+String _periodLabel(BuildContext context, _SessionPeriod period) {
+  final labels = switch (Localizations.localeOf(context).languageCode) {
+    'fr' => ['Toutes les dates', '7 derniers jours', '30 derniers jours'],
+    'ar' => ['كل التواريخ', 'آخر ٧ أيام', 'آخر ٣٠ يومًا'],
+    _ => ['All dates', 'Last 7 days', 'Last 30 days'],
+  };
+  return labels[period.index];
+}
+
 class _StudySessionsContent extends StatelessWidget {
   const _StudySessionsContent({
     required this.controller,
+    required this.period,
+    required this.onPeriodChanged,
     required this.onAdd,
     required this.onEdit,
     required this.onDelete,
   });
 
   final StudySessionsController controller;
+  final _SessionPeriod period;
+  final ValueChanged<_SessionPeriod> onPeriodChanged;
   final VoidCallback onAdd;
   final ValueChanged<StudySessionModel> onEdit;
   final ValueChanged<StudySessionModel> onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final sessions = controller.sessions;
+    final today = DateUtils.dateOnly(DateTime.now());
+    final range = switch (period) {
+      _SessionPeriod.all => null,
+      _SessionPeriod.week => DateTimeRange(
+        start: today.subtract(const Duration(days: 6)),
+        end: today,
+      ),
+      _SessionPeriod.month => DateTimeRange(
+        start: today.subtract(const Duration(days: 29)),
+        end: today,
+      ),
+    };
+    final moduleId = controller.selectedModuleId;
+    final sessions = controller.sessions.where((session) {
+      if (moduleId != null && session.moduleId.toString() != moduleId) {
+        return false;
+      }
+      if (range == null) return true;
+      final date = DateUtils.dateOnly(session.sessionDate);
+      return !date.isBefore(DateUtils.dateOnly(range.start)) &&
+          !date.isAfter(DateUtils.dateOnly(range.end));
+    }).toList();
+    final minutes = sessions.fold(
+      0,
+      (sum, session) => sum + session.durationMinutes,
+    );
+    final activeDays = sessions
+        .map((s) => DateUtils.dateOnly(s.sessionDate))
+        .toSet()
+        .length;
     final moduleNames = {
       for (final module in controller.modules) module.id: module.name,
     };
-
+    final filter = _ModuleFilter(
+      modules: controller.modules,
+      selectedModuleId: controller.selectedModuleId,
+      onChanged: controller.setModuleFilter,
+    );
+    final history = Semantics(
+      header: true,
+      child: Text(switch (Localizations.localeOf(context).languageCode) {
+        'fr' => 'Historique des séances',
+        'ar' => 'سجل جلسات الدراسة',
+        _ => 'Study history',
+      }, style: Theme.of(context).textTheme.titleLarge),
+    );
     return RefreshIndicator(
       color: context.semanticColors.blue,
       onRefresh: controller.refresh,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 960),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 100),
-            children: [
-              _StudySummaryCard(
-                sessionCount: sessions.length,
-                totalMinutes: controller.totalDurationMinutes,
-              ),
-              const SizedBox(height: 18),
-              _ModuleFilter(
-                modules: controller.modules,
-                selectedModuleId: controller.selectedModuleId,
-                onChanged: controller.setModuleFilter,
-              ),
-              const SizedBox(height: 18),
-              if (sessions.isEmpty)
-                _EmptySessionsView(
-                  hasModules: controller.modules.isNotEmpty,
-                  hasFilter: controller.selectedModuleId != null,
-                  onAdd: onAdd,
-                )
-              else
-                ...sessions.map(
-                  (session) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _StudySessionCard(
-                      session: session,
-                      moduleName:
-                          moduleNames[session.moduleId.toString()] ??
-                          'Module ${session.moduleId}',
-                      onEdit: () => onEdit(session),
-                      onDelete: () => onDelete(session),
-                      isBusy: controller.isMutating,
-                    ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final wide =
+                  constraints.maxWidth >= 720 &&
+                  MediaQuery.textScalerOf(context).scale(16) < 24;
+              final padding = wide ? 28.0 : 18.0;
+              final cards = [
+                for (final session in sessions)
+                  _StudySessionCard(
+                    session: session,
+                    moduleName:
+                        moduleNames[session.moduleId.toString()] ??
+                        'Module ${session.moduleId}',
+                    onEdit: () => onEdit(session),
+                    onDelete: () => onDelete(session),
+                    isBusy: controller.isMutating,
                   ),
-                ),
-            ],
+              ];
+              return ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(padding, 12, padding, 100),
+                children: [
+                  _StudySummaryCard(
+                    sessionCount: sessions.length,
+                    totalMinutes: minutes,
+                    activeDays: activeDays,
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(child: filter),
+                      PopupMenuButton<_SessionPeriod>(
+                        key: const ValueKey('sessions-period'),
+                        initialValue: period,
+                        tooltip: context.l10n.dateRangeChoose,
+                        icon: const Icon(Icons.date_range_outlined),
+                        onSelected: onPeriodChanged,
+                        itemBuilder: (context) => [
+                          for (final value in _SessionPeriod.values)
+                            CheckedPopupMenuItem(
+                              value: value,
+                              checked: period == value,
+                              child: Text(_periodLabel(context, value)),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  if (range != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _periodLabel(context, period),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: context.semanticColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 22),
+                  if (sessions.isEmpty)
+                    _EmptySessionsView(
+                      hasModules: controller.modules.isNotEmpty,
+                      hasFilter:
+                          controller.selectedModuleId != null || range != null,
+                      onAdd: onAdd,
+                    )
+                  else ...[
+                    history,
+                    const SizedBox(height: 10),
+                    if (wide)
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          for (final card in cards)
+                            SizedBox(
+                              width:
+                                  (constraints.maxWidth - padding * 2 - 12) / 2,
+                              child: card,
+                            ),
+                        ],
+                      )
+                    else
+                      for (final card in cards)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: card,
+                        ),
+                  ],
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -293,44 +407,76 @@ class _StudySummaryCard extends StatelessWidget {
   const _StudySummaryCard({
     required this.sessionCount,
     required this.totalMinutes,
+    required this.activeDays,
   });
 
   final int sessionCount;
   final int totalMinutes;
+  final int activeDays;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: context.semanticColors.navy,
+    final theme = Theme.of(context);
+    final colors = context.semanticColors;
+    final days = switch (Localizations.localeOf(context).languageCode) {
+      'fr' => '$activeDays jour(s) étudié(s)',
+      'ar' => '$activeDays أيام دراسة',
+      _ => '$activeDays active study days',
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(22),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(18),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.timer_outlined, color: Colors.white, size: 32),
-            const SizedBox(width: 16),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.infoSoft,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Icon(Icons.timer_outlined, color: colors.blue),
+              ),
+            ),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    context.l10n.sessionsCount(sessionCount),
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontWeight: FontWeight.w600,
+                    context.l10n.sessionsTotalTimeLabel,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     context.l10n.sessionsMinutesValue(totalMinutes),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: colors.navy,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  Text(
-                    context.l10n.sessionsTotalTimeLabel,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 4,
+                    children: [
+                      Text(context.l10n.sessionsCount(sessionCount)),
+                      if (activeDays > 0)
+                        Text(
+                          days,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),
@@ -715,7 +861,7 @@ class _StudySessionFormDialogState extends State<_StudySessionFormDialog> {
                 ),
                 const SizedBox(height: 12),
                 Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: OutlinedButton.icon(
                     onPressed: isLinked ? null : _chooseDate,
                     icon: const Icon(Icons.calendar_today_outlined),

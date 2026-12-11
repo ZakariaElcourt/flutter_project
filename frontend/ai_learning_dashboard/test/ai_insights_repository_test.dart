@@ -299,6 +299,84 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('OULAD metrics have readable units and a neutral review signal', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final regression = {
+      ..._availableModelStatus('Linear Regression (OULAD)'),
+      'metrics': {
+        'oulad_held_out_students_mae': 2.54798,
+        'oulad_held_out_students_last_grade_mae': 2.98174,
+      },
+    };
+    final tree = {
+      ..._availableDecisionTreeJson(),
+      'model_name': 'Decision Tree (OULAD)',
+      'label_source': 'oulad_first_two_grades',
+      'metrics': {'oulad_precision_fail': 0.3793},
+    };
+    final status = {
+      ..._availableStatusJson(),
+      'linear_regression': regression,
+      'decision_tree': _availableModelStatus('Decision Tree (OULAD)'),
+    };
+    final repository = _repository((request) async {
+      final path = request.url.path;
+      if (path.endsWith('/ai/status')) return _jsonResponse(status);
+      if (path.endsWith('/ai/decision-tree')) return _jsonResponse(tree);
+      if (path.endsWith('/ai/insights')) {
+        return _jsonResponse({
+          ..._availableInsightsJson(),
+          'models': status,
+          'decision_tree': tree,
+          'linear_regression': regression,
+        });
+      }
+      return _jsonResponse(_availableResponseFor(path));
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('fr'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: AppTheme.lightTheme,
+        home: AiInsightsScreen(
+          repository: repository,
+          modulesRepository: _TestModulesRepository(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final scrolling = find.byType(Scrollable).first;
+    final descriptiveMetric = find.text(
+      'Erreur moyenne sur OULAD: 2,55 points sur 20',
+    );
+    await tester.scrollUntilVisible(
+      descriptiveMetric,
+      250,
+      scrollable: scrolling,
+    );
+    expect(descriptiveMetric, findsWidgets);
+    expect(find.textContaining('oulad_held_out_students_mae'), findsNothing);
+
+    final review = find.text('Révision suggérée');
+    await tester.scrollUntilVisible(review, 250, scrollable: scrolling);
+    expect(review, findsOneWidget);
+    expect(find.text('HIGH'), findsNothing);
+    expect(find.textContaining('ne prédit pas'), findsOneWidget);
+    expect(
+      find.textContaining('Alertes correctes sur OULAD: 37,9'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
 
 FastApiAiInsightsRepository _repository(

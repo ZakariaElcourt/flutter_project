@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../models/dashboard_models.dart';
 import '../models/module_details_models.dart';
 import '../services/module_details_repository.dart';
+import '../widgets/app_loading_skeleton.dart';
 import '../theme/app_theme.dart';
 
 /// Details, history and assessment actions for a single academic module.
@@ -160,8 +161,8 @@ class _ModuleDetailsScreenState extends State<ModuleDetailsScreen> {
             ),
           ),
           body: switch (status) {
-            ModuleDetailsStatus.loading => const Center(
-              child: CircularProgressIndicator(),
+            ModuleDetailsStatus.loading => AppLoadingSkeleton(
+              label: context.l10n.commonLoading,
             ),
             ModuleDetailsStatus.error => _LoadErrorView(
               message: _controller.errorMessage ?? context.l10n.moduleLoadError,
@@ -179,15 +180,31 @@ class _ModuleDetailsScreenState extends State<ModuleDetailsScreen> {
               child: Text(context.l10n.moduleNotFound),
             ),
           },
-          floatingActionButton:
+          bottomNavigationBar:
               status != ModuleDetailsStatus.loaded || module == null
               ? null
-              : FloatingActionButton.extended(
-                  onPressed: _controller.isMutating ? null : _addAssessment,
-                  backgroundColor: context.semanticColors.navy,
-                  foregroundColor: Colors.white,
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(context.l10n.assessmentAddButton),
+              : Material(
+                  color: context.semanticColors.background,
+                  child: SafeArea(
+                    minimum: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+                    child: Center(
+                      heightFactor: 1,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1024),
+                        child: Align(
+                          heightFactor: 1,
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: FloatingActionButton.extended(
+                            onPressed: _controller.isMutating
+                                ? null
+                                : _addAssessment,
+                            icon: const Icon(Icons.add_rounded),
+                            label: Text(context.l10n.assessmentAddButton),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
         );
       },
@@ -215,58 +232,87 @@ class _ModuleDetailsContent extends StatelessWidget {
     final statistics = module.statistics;
     final assessments = module.chronologicalAssessments;
 
+    final measures = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _AverageCard(average: statistics.average),
+        const SizedBox(height: 16),
+        _StatisticsGrid(statistics: statistics),
+      ],
+    );
+    final history = <Widget>[
+      if (assessments.length > 1) ...[
+        _SectionHeading(
+          title: context.l10n.moduleDetailsEvolutionTitle,
+          subtitle: context.l10n.moduleDetailsEvolutionSubtitle,
+        ),
+        const SizedBox(height: 12),
+        _AssessmentHistoryChart(assessments: assessments),
+      ] else if (assessments.length == 1) ...[
+        _SectionHeading(
+          title: context.l10n.moduleDetailsEvolutionTitle,
+          subtitle: context.l10n.moduleDetailsAddAnotherForTrend,
+        ),
+        const SizedBox(height: 12),
+        _SingleAssessmentCard(assessment: assessments.single),
+      ] else
+        _EmptyAssessmentsCard(onAddAssessment: onAddAssessment),
+      const SizedBox(height: 24),
+      _SectionHeading(
+        title: context.l10n.moduleDetailsHistoryTitle,
+        subtitle: context.l10n.moduleDetailsHistorySubtitle,
+      ),
+      const SizedBox(height: 12),
+      if (assessments.isEmpty)
+        const _EmptyHistoryMessage()
+      else
+        for (final assessment in assessments.reversed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _AssessmentListTile(
+              assessment: assessment,
+              onEdit: isBusy ? null : () => onEditAssessment(assessment),
+              onDelete: isBusy ? null : () => onDeleteAssessment(assessment),
+            ),
+          ),
+    ];
+
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 960),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 104),
-          children: [
-            _ModuleHeader(module: module),
-            const SizedBox(height: 16),
-            _AverageCard(average: statistics.average),
-            const SizedBox(height: 16),
-            _StatisticsGrid(statistics: statistics),
-            const SizedBox(height: 24),
-            if (assessments.length > 1) ...[
-              _SectionHeading(
-                title: context.l10n.moduleDetailsEvolutionTitle,
-                subtitle: context.l10n.moduleDetailsEvolutionSubtitle,
-              ),
-              const SizedBox(height: 12),
-              _AssessmentHistoryChart(assessments: assessments),
-              const SizedBox(height: 24),
-            ] else if (assessments.length == 1) ...[
-              _SectionHeading(
-                title: context.l10n.moduleDetailsEvolutionTitle,
-                subtitle: context.l10n.moduleDetailsAddAnotherForTrend,
-              ),
-              const SizedBox(height: 12),
-              _SingleAssessmentCard(assessment: assessments.single),
-              const SizedBox(height: 24),
-            ] else ...[
-              _EmptyAssessmentsCard(onAddAssessment: onAddAssessment),
-              const SizedBox(height: 24),
-            ],
-            _SectionHeading(
-              title: context.l10n.moduleDetailsHistoryTitle,
-              subtitle: context.l10n.moduleDetailsHistorySubtitle,
-            ),
-            const SizedBox(height: 12),
-            if (assessments.isEmpty)
-              const _EmptyHistoryMessage()
-            else
-              for (final assessment in assessments.reversed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _AssessmentListTile(
-                    assessment: assessment,
-                    onEdit: isBusy ? null : () => onEditAssessment(assessment),
-                    onDelete: isBusy
-                        ? null
-                        : () => onDeleteAssessment(assessment),
-                  ),
-                ),
-          ],
+        constraints: const BoxConstraints(maxWidth: 1080),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide =
+                constraints.maxWidth >= 860 &&
+                MediaQuery.textScalerOf(context).scale(16) < 22;
+            final padding = wide ? 28.0 : 18.0;
+            return ListView(
+              padding: EdgeInsets.fromLTRB(padding, 12, padding, 24),
+              children: [
+                _ModuleHeader(module: module),
+                const SizedBox(height: 18),
+                if (wide)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(width: 310, child: measures),
+                      const SizedBox(width: 24),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: history,
+                        ),
+                      ),
+                    ],
+                  )
+                else ...[
+                  measures,
+                  const SizedBox(height: 24),
+                  ...history,
+                ],
+              ],
+            );
+          },
         ),
       ),
     );
@@ -280,67 +326,77 @@ class _ModuleHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: context.semanticColors.infoSoft,
-            borderRadius: BorderRadius.circular(15),
-          ),
-          child: Icon(
-            Icons.menu_book_rounded,
-            color: context.semanticColors.blue,
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                module.name,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: context.semanticColors.navy,
-                  fontWeight: FontWeight.w800,
-                ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.semanticColors.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: context.semanticColors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: context.semanticColors.infoSoft,
+                borderRadius: BorderRadius.circular(15),
               ),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: context.semanticColors.violetSoft,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  context.l10n.moduleDetailsCoefficient(
-                    AcademicFormatters.formatScore(module.coefficient),
+              child: Icon(
+                Icons.menu_book_rounded,
+                color: context.semanticColors.blue,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    module.name,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: context.semanticColors.navy,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                  style: TextStyle(
-                    color: context.semanticColors.violet,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.semanticColors.violetSoft,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      context.l10n.moduleDetailsCoefficient(
+                        AcademicFormatters.formatScore(module.coefficient),
+                      ),
+                      style: TextStyle(
+                        color: context.semanticColors.violet,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 6),
+                  Text(
+                    module.code,
+                    style: TextStyle(
+                      color: context.semanticColors.textMuted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                module.code,
-                style: TextStyle(
-                  color: context.semanticColors.textMuted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -681,9 +737,7 @@ class _SingleAssessmentCard extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              context.l10n.moduleDetailsNoTrend(
-                AcademicFormatters.formatShortDate(assessment.date),
-              ),
+              AcademicFormatters.formatShortDate(assessment.date),
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: context.semanticColors.textSecondary),
             ),

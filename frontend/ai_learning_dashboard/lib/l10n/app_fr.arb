@@ -433,6 +433,38 @@
   "aiNoNewTraining": "Aucun nouvel entraînement",
   "aiAvailableAfterRequest": "Disponible après cette demande",
   "aiLimitationsTitle": "Limites communiquées par l'API",
+  "aiMetricOuladMae": "Erreur moyenne sur OULAD",
+  "aiMetricOuladBaselineMae": "Dernière note sur OULAD (référence)",
+  "aiMetricMae": "Erreur moyenne",
+  "aiMetricRmse": "Erreur avec poids accru pour les grands écarts",
+  "aiMetricOuladBalanced": "Score équilibré sur OULAD",
+  "aiMetricOuladPrecision": "Alertes correctes sur OULAD",
+  "aiMetricOuladRecall": "Échecs détectés sur OULAD",
+  "aiMetricBaselineBalanced": "Score équilibré de la règle de référence",
+  "aiMetricBaselinePrecision": "Alertes correctes de la règle de référence",
+  "aiMetricBaselineRecall": "Échecs détectés par la règle de référence",
+  "aiMetricRuleAgreement": "Accord avec les règles à l’entraînement",
+  "aiMetricAccuracy": "Réponses correctes",
+  "aiMetricSilhouette": "Séparation des groupes",
+  "aiMetricInertia": "Dispersion à l’intérieur des groupes",
+  "aiMetricPointsOutOf20": "{value} points sur 20",
+  "aiOuladExternalLimit": "Évalué sur OULAD, pas validé à l’ENIAD.",
+  "aiOuladRegressionNotice": "Estimation construite à partir des notes du module. Évaluée sur OULAD, pas validée à l’ENIAD.",
+  "aiOuladTreeSubtitle": "Signal de révision expérimental",
+  "aiOuladTreeExplanation": "Ce signal se base sur la moyenne des deux premières notes. Il ne prédit pas ta réussite ou ton échec.",
+  "aiOuladTreeNeedGrades": "Ajoute deux notes dans un même module pour afficher le signal de révision.",
+  "aiOuladReviewSuggested": "Révision suggérée",
+  "aiOuladNoSignal": "Pas de signal",
+  "aiOuladReviewHint": "Une révision peut être utile. Ce n’est pas un verdict.",
+  "aiOuladNoSignalHint": "L’absence de signal ne garantit pas la réussite.",
+  "aiOuladFalseAlerts": "Sur OULAD, plus de la moitié des alertes étaient fausses.",
+  "@aiMetricPointsOutOf20": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "aiMetricsUnavailable": "Métriques non disponibles.",
   "aiModulesLoadError": "Impossible de charger la liste des modules : {message}",
   "@aiModulesLoadError": {
@@ -614,5 +646,14 @@
         "type": "String"
       }
     }
-  }
+  },
+  "settingsProfileIntro": "Les informations affichées ici proviennent de votre profil et de vos préférences enregistrés.",
+  "settingsSaveProfileError": "Impossible d’enregistrer le profil.",
+  "settingsSavePreferencesError": "Impossible d’enregistrer les préférences.",
+  "statisticsExport": "Exporter les données",
+  "statisticsPdfExport": "Exporter les notes et statistiques en PDF",
+  "statisticsPdfSaved": "Rapport PDF enregistré.",
+  "statisticsPdfError": "Impossible d’enregistrer le PDF.",
+  "statisticsPdfGrades": "Notes",
+  "statisticsCompareSelect": "Sélectionnez les modules à comparer."
 }

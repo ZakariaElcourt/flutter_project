@@ -997,6 +997,89 @@ class AppLocalizationsAr extends AppLocalizations {
   String get aiLimitationsTitle => 'القيود التي أبلغت عنها الواجهة';
 
   @override
+  String get aiMetricOuladMae => 'متوسط الخطأ على OULAD';
+
+  @override
+  String get aiMetricOuladBaselineMae => 'آخر درجة على OULAD (مرجع)';
+
+  @override
+  String get aiMetricMae => 'متوسط الخطأ';
+
+  @override
+  String get aiMetricRmse => 'مقياس خطأ يعطي وزناً أكبر للفروق الكبيرة';
+
+  @override
+  String get aiMetricOuladBalanced => 'النتيجة المتوازنة على OULAD';
+
+  @override
+  String get aiMetricOuladPrecision => 'التنبيهات الصحيحة على OULAD';
+
+  @override
+  String get aiMetricOuladRecall => 'حالات الرسوب المكتشفة على OULAD';
+
+  @override
+  String get aiMetricBaselineBalanced => 'القاعدة المرجعية: النتيجة المتوازنة';
+
+  @override
+  String get aiMetricBaselinePrecision => 'القاعدة المرجعية: التنبيهات الصحيحة';
+
+  @override
+  String get aiMetricBaselineRecall =>
+      'القاعدة المرجعية: حالات الرسوب المكتشفة';
+
+  @override
+  String get aiMetricRuleAgreement => 'التوافق مع القواعد في التدريب';
+
+  @override
+  String get aiMetricAccuracy => 'النتائج الصحيحة';
+
+  @override
+  String get aiMetricSilhouette => 'الفصل بين المجموعات';
+
+  @override
+  String get aiMetricInertia => 'التشتت داخل المجموعات';
+
+  @override
+  String aiMetricPointsOutOf20(String value) {
+    return '$value نقطة من 20';
+  }
+
+  @override
+  String get aiOuladExternalLimit =>
+      'تم تقييمه على OULAD ولم يُتحقق منه في ENIAD.';
+
+  @override
+  String get aiOuladRegressionNotice =>
+      'تقدير مبني على درجات الوحدة. تم تقييمه على OULAD ولم يُتحقق منه في ENIAD.';
+
+  @override
+  String get aiOuladTreeSubtitle => 'اقتراح مراجعة تجريبي';
+
+  @override
+  String get aiOuladTreeExplanation =>
+      'تستخدم هذه الإشارة متوسط أول درجتين. وهي لا تحدد نجاحك أو رسوبك.';
+
+  @override
+  String get aiOuladTreeNeedGrades =>
+      'أضف درجتين في الوحدة نفسها لعرض اقتراح المراجعة.';
+
+  @override
+  String get aiOuladReviewSuggested => 'مراجعة مقترحة';
+
+  @override
+  String get aiOuladNoSignal => 'لا توجد إشارة';
+
+  @override
+  String get aiOuladReviewHint => 'قد تكون المراجعة مفيدة. هذا ليس حكماً.';
+
+  @override
+  String get aiOuladNoSignalHint => 'عدم وجود إشارة لا يضمن النجاح.';
+
+  @override
+  String get aiOuladFalseAlerts =>
+      'على OULAD، كان أكثر من نصف التنبيهات خاطئاً.';
+
+  @override
   String get aiMetricsUnavailable => 'المقاييس غير متاحة.';
 
   @override
@@ -1290,4 +1373,32 @@ class AppLocalizationsAr extends AppLocalizations {
   String dateRangeReminder(String date, String time) {
     return '$date عند $time';
   }
+
+  @override
+  String get settingsProfileIntro =>
+      'تعرض هذه الصفحة ملفك الشخصي وتفضيلاتك المحفوظة.';
+
+  @override
+  String get settingsSaveProfileError => 'تعذّر حفظ الملف الشخصي.';
+
+  @override
+  String get settingsSavePreferencesError => 'تعذّر حفظ التفضيلات.';
+
+  @override
+  String get statisticsExport => 'تصدير البيانات';
+
+  @override
+  String get statisticsPdfExport => 'تصدير الدرجات والإحصاءات بصيغة PDF';
+
+  @override
+  String get statisticsPdfSaved => 'تم حفظ تقرير PDF.';
+
+  @override
+  String get statisticsPdfError => 'تعذّر حفظ ملف PDF.';
+
+  @override
+  String get statisticsPdfGrades => 'الدرجات';
+
+  @override
+  String get statisticsCompareSelect => 'اختر الوحدات التي تريد مقارنتها.';
 }

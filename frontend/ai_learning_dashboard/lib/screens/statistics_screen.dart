@@ -5,11 +5,13 @@ import 'package:intl/intl.dart';
 import '../l10n/l10n.dart';
 import '../models/dashboard_models.dart';
 import '../models/statistics_models.dart';
-import '../services/statistics_repository.dart';
 import '../services/statistics_csv.dart';
+import '../services/statistics_pdf.dart';
+import '../services/statistics_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/date_range_filter.dart';
+import '../widgets/statistics_chart_zoom.dart';
 
 /// Backend-driven academic statistics with period and module filters.
 String _periodLabel(BuildContext context, StatisticsPeriod period) {
@@ -20,6 +22,8 @@ String _periodLabel(BuildContext context, StatisticsPeriod period) {
     StatisticsPeriod.all => context.l10n.statisticsPeriodAll,
   };
 }
+
+enum _StatisticsExport { gradesCsv, modulesCsv, pdf }
 
 class StatisticsScreen extends StatefulWidget {
   const StatisticsScreen({
@@ -98,20 +102,44 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     _loadStatistics();
   }
 
-  Future<void> _export(StatisticsCsv type) async {
+  Future<void> _export(_StatisticsExport type) async {
     final data = _snapshot;
     if (data == null || _isExporting) return;
     setState(() => _isExporting = true);
+    final labels = context.l10n;
+    final isPdf = type == _StatisticsExport.pdf;
+    final range = _dateRange;
+    final periodLabel = range == null
+        ? _periodLabel(context, _period)
+        : dateRangeLabel(context, range);
     try {
-      final saved = await saveStatisticsCsv(type, data, context.l10n);
+      final saved = await switch (type) {
+        _StatisticsExport.gradesCsv => saveStatisticsCsv(
+          StatisticsCsv.grades,
+          data,
+          labels,
+        ),
+        _StatisticsExport.modulesCsv => saveStatisticsCsv(
+          StatisticsCsv.modules,
+          data,
+          labels,
+        ),
+        _StatisticsExport.pdf => saveStatisticsPdf(data, labels, periodLabel),
+      };
       if (mounted && saved != null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(context.l10n.csvSaved)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isPdf ? labels.statisticsPdfSaved : labels.csvSaved),
+          ),
+        );
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(context.l10n.csvError)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isPdf ? labels.statisticsPdfError : labels.csvError),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isExporting = false);
@@ -130,8 +158,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       backgroundColor: context.semanticColors.background,
       appBar: AppBar(
         actions: [
-          PopupMenuButton<StatisticsCsv>(
-            tooltip: context.l10n.csvExport,
+          PopupMenuButton<_StatisticsExport>(
+            tooltip: context.l10n.statisticsExport,
             icon: const Icon(Icons.file_download_outlined),
             enabled:
                 !_isLoading &&
@@ -141,12 +169,16 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             onSelected: _export,
             itemBuilder: (context) => [
               PopupMenuItem(
-                value: StatisticsCsv.grades,
+                value: _StatisticsExport.gradesCsv,
                 child: Text(context.l10n.csvGrades),
               ),
               PopupMenuItem(
-                value: StatisticsCsv.modules,
+                value: _StatisticsExport.modulesCsv,
                 child: Text(context.l10n.csvStatistics),
+              ),
+              PopupMenuItem(
+                value: _StatisticsExport.pdf,
+                child: Text(context.l10n.statisticsPdfExport),
               ),
             ],
           ),
@@ -293,35 +325,50 @@ class _StatisticsCounts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _CountCard(
-            label: context.l10n.dashboardModulesCount,
-            value: snapshot.totalModules,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _CountCard(
-            label: context.l10n.commonAssessmentsLabel,
-            value: snapshot.totalAssessments,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _CountCard(
-            label: context.l10n.commonSessionsLabel,
-            value: snapshot.totalStudySessions,
-          ),
-        ),
-      ],
+    final l10n = context.l10n;
+    final cards = [
+      _CountCard(
+        label: l10n.dashboardModulesCount,
+        value: snapshot.totalModules,
+        icon: Icons.school_outlined,
+      ),
+      _CountCard(
+        label: l10n.commonAssessmentsLabel,
+        value: snapshot.totalAssessments,
+        icon: Icons.assignment_outlined,
+      ),
+      _CountCard(
+        label: l10n.commonSessionsLabel,
+        value: snapshot.totalStudySessions,
+        icon: Icons.schedule_outlined,
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final columns = constraints.maxWidth / scale < 290 ? 1 : 3;
+        const gap = 8.0;
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final card in cards) SizedBox(width: width, child: card),
+          ],
+        );
+      },
     );
   }
 }
 
 class _CountCard extends StatelessWidget {
-  const _CountCard({required this.label, required this.value});
+  const _CountCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  final IconData icon;
 
   final String label;
   final int value;
@@ -338,8 +385,12 @@ class _CountCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          ExcludeSemantics(
+            child: Icon(icon, size: 19, color: context.semanticColors.blue),
+          ),
+          const SizedBox(height: 7),
           Text(
-            value.toString(),
+            NumberFormat.decimalPattern(context.l10n.localeName).format(value),
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               color: context.semanticColors.navy,
               fontWeight: FontWeight.w800,
@@ -348,8 +399,6 @@ class _CountCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: context.semanticColors.textMuted,
               fontWeight: FontWeight.w600,
@@ -674,83 +723,91 @@ class _GradeProgressCardState extends State<_GradeProgressCard> {
             icon: Icons.show_chart_rounded,
           )
         else
-          Container(
-            height: 248,
-            padding: const EdgeInsets.fromLTRB(12, 16, 18, 12),
-            decoration: _chartDecoration(context),
-            child: LineChart(
-              duration: Duration.zero,
-              LineChartData(
-                minX: 0,
-                maxX: lastDay == 0 ? 1 : lastDay.toDouble(),
-                minY: 0,
-                maxY: 20,
-                gridData: const FlGridData(
-                  drawVerticalLine: false,
-                  horizontalInterval: 5,
-                ),
-                borderData: FlBorderData(show: false),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
+          StatisticsChartZoom(
+            key: ValueKey((firstDate, lastDay, widget.points.length)),
+            chartBuilder: (zoom) => Container(
+              height: 248,
+              padding: const EdgeInsets.fromLTRB(12, 16, 18, 12),
+              decoration: _chartDecoration(context),
+              child: LineChart(
+                transformationConfig: zoom,
+                duration: Duration.zero,
+                LineChartData(
+                  minX: 0,
+                  maxX: lastDay == 0 ? 1 : lastDay.toDouble(),
+                  minY: 0,
+                  maxY: 20,
+                  gridData: const FlGridData(
+                    drawVerticalLine: false,
+                    horizontalInterval: 5,
                   ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      interval: 5,
-                      reservedSize: 28,
-                      getTitlesWidget: (value, _) => Text(score.format(value)),
+                  borderData: FlBorderData(show: false),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
                     ),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 32,
-                      interval: lastDay > 5 ? (lastDay / 5).ceilToDouble() : 1,
-                      getTitlesWidget: (value, _) => value > lastDay
-                          ? const SizedBox.shrink()
-                          : Text(
-                              shortDate.format(
-                                firstDate.add(Duration(days: value.round())),
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        interval: 5,
+                        reservedSize: 28,
+                        getTitlesWidget: (value, _) =>
+                            Text(score.format(value)),
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 32,
+                        interval: lastDay > 5
+                            ? (lastDay / 5).ceilToDouble()
+                            : 1,
+                        getTitlesWidget: (value, _) => value > lastDay
+                            ? const SizedBox.shrink()
+                            : Text(
+                                shortDate.format(
+                                  firstDate.add(Duration(days: value.round())),
+                                ),
+                                style: Theme.of(context).textTheme.labelSmall,
                               ),
-                              style: Theme.of(context).textTheme.labelSmall,
-                            ),
+                      ),
                     ),
                   ),
-                ),
-                lineBarsData: [
-                  for (final group in series)
-                    LineChartBarData(
-                      spots: [
-                        for (final point in group.points)
-                          FlSpot(
-                            _day(point.date)
-                                .difference(firstDate)
-                                .inDays
-                                .toDouble(),
-                            point.score,
-                          ),
-                      ],
-                      barWidth: 3,
-                      color: group.color,
-                      dotData: const FlDotData(show: true),
+                  lineBarsData: [
+                    for (final group in series)
+                      LineChartBarData(
+                        spots: [
+                          for (final point in group.points)
+                            FlSpot(
+                              _day(point.date)
+                                  .difference(firstDate)
+                                  .inDays
+                                  .toDouble(),
+                              point.score,
+                            ),
+                        ],
+                        barWidth: 3,
+                        color: group.color,
+                        dotData: const FlDotData(show: true),
+                      ),
+                  ],
+                  lineTouchData: LineTouchData(
+                    touchTooltipData: LineTouchTooltipData(
+                      fitInsideHorizontally: true,
+                      fitInsideVertically: true,
+                      getTooltipItems: (spots) => spots.map((spot) {
+                        final point =
+                            series[spot.barIndex].points[spot.spotIndex];
+                        return LineTooltipItem(
+                          '${point.moduleName}\n${score.format(point.score)} / 20 · ${tooltipDate.format(point.date)}',
+                          const TextStyle(color: Colors.white, fontSize: 11),
+                          textDirection: Directionality.of(context),
+                        );
+                      }).toList(),
                     ),
-                ],
-                lineTouchData: LineTouchData(
-                  touchTooltipData: LineTouchTooltipData(
-                    fitInsideHorizontally: true,
-                    fitInsideVertically: true,
-                    getTooltipItems: (spots) => spots.map((spot) {
-                      final point =
-                          series[spot.barIndex].points[spot.spotIndex];
-                      return LineTooltipItem(
-                        '${point.moduleName}\n${score.format(point.score)} / 20 · ${tooltipDate.format(point.date)}',
-                        const TextStyle(color: Colors.white, fontSize: 11),
-                      );
-                    }).toList(),
                   ),
                 ),
               ),
@@ -761,13 +818,21 @@ class _GradeProgressCardState extends State<_GradeProgressCard> {
   }
 }
 
-class _ModuleComparisonCard extends StatelessWidget {
+class _ModuleComparisonCard extends StatefulWidget {
   const _ModuleComparisonCard({required this.modules});
 
   final List<ModuleAverage> modules;
 
   @override
+  State<_ModuleComparisonCard> createState() => _ModuleComparisonCardState();
+}
+
+class _ModuleComparisonCardState extends State<_ModuleComparisonCard> {
+  final Set<String> _excludedModuleIds = {};
+
+  @override
   Widget build(BuildContext context) {
+    final modules = widget.modules;
     if (modules.isEmpty) {
       return _ChartEmptyCard(
         message: context.l10n.statisticsNoModuleAverage,
@@ -775,6 +840,45 @@ class _ModuleComparisonCard extends StatelessWidget {
       );
     }
 
+    final visible = modules
+        .where((module) => !_excludedModuleIds.contains(module.moduleId))
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (modules.length > 1) ...[
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final module in modules)
+                FilterChip(
+                  label: Text(module.moduleName),
+                  selected: !_excludedModuleIds.contains(module.moduleId),
+                  onSelected: (included) => setState(() {
+                    if (included) {
+                      _excludedModuleIds.remove(module.moduleId);
+                    } else {
+                      _excludedModuleIds.add(module.moduleId);
+                    }
+                  }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (visible.isEmpty)
+          _ChartEmptyCard(
+            message: context.l10n.statisticsCompareSelect,
+            icon: Icons.bar_chart_rounded,
+          )
+        else
+          _buildChart(context, visible),
+      ],
+    );
+  }
+
+  Widget _buildChart(BuildContext context, List<ModuleAverage> modules) {
+    final score = NumberFormat.decimalPattern(context.l10n.localeName);
     return Container(
       height: 270,
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
@@ -816,7 +920,7 @@ class _ModuleComparisonCard extends StatelessWidget {
                         interval: 5,
                         reservedSize: 28,
                         getTitlesWidget: (value, _) => Text(
-                          value.toInt().toString(),
+                          score.format(value),
                           style: TextStyle(
                             color: context.semanticColors.textMuted,
                             fontSize: 10,
@@ -877,12 +981,13 @@ class _ModuleComparisonCard extends StatelessWidget {
                       getTooltipItem: (group, _, rod, _) {
                         final module = modules[group.x];
                         return BarTooltipItem(
-                          '${module.moduleName}\n${AcademicFormatters.formatScore(rod.toY)} / 20',
+                          '${module.moduleName}\n${score.format(rod.toY)} / 20',
                           const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w600,
                             fontSize: 11,
                           ),
+                          textDirection: Directionality.of(context),
                         );
                       },
                     ),

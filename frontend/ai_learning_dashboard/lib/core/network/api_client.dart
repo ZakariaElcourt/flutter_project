@@ -129,6 +129,7 @@ class ApiClient {
     String path, {
     Object? body,
     Map<String, Object?>? queryParameters,
+    Duration? timeout,
   }) {
     final uri = _buildUri(path, queryParameters);
     return _send(
@@ -138,6 +139,7 @@ class ApiClient {
         headers: _buildHeaders(),
         body: body == null ? null : jsonEncode(body),
       ),
+      timeout: timeout,
     );
   }
 
@@ -168,6 +170,7 @@ class ApiClient {
     required List<int> bytes,
     required String filename,
     Map<String, Object?>? queryParameters,
+    Duration? timeout,
   }) {
     final uri = _buildUri(path, queryParameters);
     return _send(uri, () async {
@@ -182,7 +185,7 @@ class ApiClient {
       );
       final streamed = await _client.send(request);
       return http.Response.fromStream(streamed);
-    });
+    }, timeout: timeout);
   }
 
   Uri _buildUri(String path, Map<String, Object?>? queryParameters) {
@@ -197,11 +200,15 @@ class ApiClient {
     return uri.replace(queryParameters: parameters.isEmpty ? null : parameters);
   }
 
-  Future<Object?> _send(Uri uri, Future<http.Response> Function() send) async {
+  Future<Object?> _send(
+    Uri uri,
+    Future<http.Response> Function() send, {
+    Duration? timeout,
+  }) async {
     final token = _authToken;
     late final http.Response response;
     try {
-      response = await send().timeout(_timeout);
+      response = await send().timeout(timeout ?? _timeout);
     } on TimeoutException catch (error) {
       if (token != null && token == _authToken) isOffline.value = true;
       throw ApiException(

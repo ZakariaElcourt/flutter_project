@@ -1034,6 +1034,92 @@ class AppLocalizationsFr extends AppLocalizations {
   String get aiLimitationsTitle => 'Limites communiquées par l\'API';
 
   @override
+  String get aiMetricOuladMae => 'Erreur moyenne sur OULAD';
+
+  @override
+  String get aiMetricOuladBaselineMae => 'Dernière note sur OULAD (référence)';
+
+  @override
+  String get aiMetricMae => 'Erreur moyenne';
+
+  @override
+  String get aiMetricRmse => 'Erreur avec poids accru pour les grands écarts';
+
+  @override
+  String get aiMetricOuladBalanced => 'Score équilibré sur OULAD';
+
+  @override
+  String get aiMetricOuladPrecision => 'Alertes correctes sur OULAD';
+
+  @override
+  String get aiMetricOuladRecall => 'Échecs détectés sur OULAD';
+
+  @override
+  String get aiMetricBaselineBalanced =>
+      'Score équilibré de la règle de référence';
+
+  @override
+  String get aiMetricBaselinePrecision =>
+      'Alertes correctes de la règle de référence';
+
+  @override
+  String get aiMetricBaselineRecall =>
+      'Échecs détectés par la règle de référence';
+
+  @override
+  String get aiMetricRuleAgreement => 'Accord avec les règles à l’entraînement';
+
+  @override
+  String get aiMetricAccuracy => 'Réponses correctes';
+
+  @override
+  String get aiMetricSilhouette => 'Séparation des groupes';
+
+  @override
+  String get aiMetricInertia => 'Dispersion à l’intérieur des groupes';
+
+  @override
+  String aiMetricPointsOutOf20(String value) {
+    return '$value points sur 20';
+  }
+
+  @override
+  String get aiOuladExternalLimit => 'Évalué sur OULAD, pas validé à l’ENIAD.';
+
+  @override
+  String get aiOuladRegressionNotice =>
+      'Estimation construite à partir des notes du module. Évaluée sur OULAD, pas validée à l’ENIAD.';
+
+  @override
+  String get aiOuladTreeSubtitle => 'Signal de révision expérimental';
+
+  @override
+  String get aiOuladTreeExplanation =>
+      'Ce signal se base sur la moyenne des deux premières notes. Il ne prédit pas ta réussite ou ton échec.';
+
+  @override
+  String get aiOuladTreeNeedGrades =>
+      'Ajoute deux notes dans un même module pour afficher le signal de révision.';
+
+  @override
+  String get aiOuladReviewSuggested => 'Révision suggérée';
+
+  @override
+  String get aiOuladNoSignal => 'Pas de signal';
+
+  @override
+  String get aiOuladReviewHint =>
+      'Une révision peut être utile. Ce n’est pas un verdict.';
+
+  @override
+  String get aiOuladNoSignalHint =>
+      'L’absence de signal ne garantit pas la réussite.';
+
+  @override
+  String get aiOuladFalseAlerts =>
+      'Sur OULAD, plus de la moitié des alertes étaient fausses.';
+
+  @override
   String get aiMetricsUnavailable => 'Métriques non disponibles.';
 
   @override
@@ -1331,4 +1417,33 @@ class AppLocalizationsFr extends AppLocalizations {
   String dateRangeReminder(String date, String time) {
     return '$date à $time';
   }
+
+  @override
+  String get settingsProfileIntro =>
+      'Les informations affichées ici proviennent de votre profil et de vos préférences enregistrés.';
+
+  @override
+  String get settingsSaveProfileError => 'Impossible d’enregistrer le profil.';
+
+  @override
+  String get settingsSavePreferencesError =>
+      'Impossible d’enregistrer les préférences.';
+
+  @override
+  String get statisticsExport => 'Exporter les données';
+
+  @override
+  String get statisticsPdfExport => 'Exporter les notes et statistiques en PDF';
+
+  @override
+  String get statisticsPdfSaved => 'Rapport PDF enregistré.';
+
+  @override
+  String get statisticsPdfError => 'Impossible d’enregistrer le PDF.';
+
+  @override
+  String get statisticsPdfGrades => 'Notes';
+
+  @override
+  String get statisticsCompareSelect => 'Sélectionnez les modules à comparer.';
 }

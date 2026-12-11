@@ -48,6 +48,8 @@ void main() {
   testWidgets(
     'Arabic locale activates RTL, persists per user, and resets to fr on logout',
     (tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 860));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final storage = _MemStorage();
       String currentLang = 'ar';
       final apiClient = ApiClient(
@@ -163,21 +165,49 @@ void main() {
           find.byType(NavigationBar),
         );
         expect(navigation.destinations, hasLength(6));
-        expect(find.text(copy.navHome), findsOneWidget);
         expect(
-          Directionality.of(tester.element(find.text(copy.navHome))),
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(copy.navHome),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          Directionality.of(
+            tester.element(
+              find.descendant(
+                of: find.byType(NavigationBar),
+                matching: find.text(copy.navHome),
+              ),
+            ),
+          ),
           language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
         );
 
-        await tester.tap(find.text(copy.navModules));
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(copy.navModules),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(find.text(copy.modulesEmptyTitle), findsOneWidget);
 
-        await tester.tap(find.text(copy.navSessions));
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(copy.navSessions),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(find.text(copy.sessionsEmptyTitle), findsOneWidget);
 
-        await tester.tap(find.text(copy.navStatistics));
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(copy.navStatistics),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(find.text(copy.statisticsLoadErrorTitle), findsOneWidget);
         final dates = find.byTooltip(copy.dateRangeChoose);
@@ -198,6 +228,19 @@ void main() {
           expect(find.textContaining('Erreur de test FastAPI'), findsNothing);
         }
 
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(copy.navProfile),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final intro = find.text(copy.settingsProfileIntro);
+        expect(intro, findsOneWidget);
+        expect(
+          Directionality.of(tester.element(intro)),
+          language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+        );
         await authController.logout();
         await tester.pumpAndSettle();
         expect(prefsController.locale, const Locale('fr'));

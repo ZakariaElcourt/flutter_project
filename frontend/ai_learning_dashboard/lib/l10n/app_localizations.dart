@@ -1900,6 +1900,156 @@ abstract class AppLocalizations {
   /// **'Limites communiquées par l\'API'**
   String get aiLimitationsTitle;
 
+  /// No description provided for @aiMetricOuladMae.
+  ///
+  /// In fr, this message translates to:
+  /// **'Erreur moyenne sur OULAD'**
+  String get aiMetricOuladMae;
+
+  /// No description provided for @aiMetricOuladBaselineMae.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernière note sur OULAD (référence)'**
+  String get aiMetricOuladBaselineMae;
+
+  /// No description provided for @aiMetricMae.
+  ///
+  /// In fr, this message translates to:
+  /// **'Erreur moyenne'**
+  String get aiMetricMae;
+
+  /// No description provided for @aiMetricRmse.
+  ///
+  /// In fr, this message translates to:
+  /// **'Erreur avec poids accru pour les grands écarts'**
+  String get aiMetricRmse;
+
+  /// No description provided for @aiMetricOuladBalanced.
+  ///
+  /// In fr, this message translates to:
+  /// **'Score équilibré sur OULAD'**
+  String get aiMetricOuladBalanced;
+
+  /// No description provided for @aiMetricOuladPrecision.
+  ///
+  /// In fr, this message translates to:
+  /// **'Alertes correctes sur OULAD'**
+  String get aiMetricOuladPrecision;
+
+  /// No description provided for @aiMetricOuladRecall.
+  ///
+  /// In fr, this message translates to:
+  /// **'Échecs détectés sur OULAD'**
+  String get aiMetricOuladRecall;
+
+  /// No description provided for @aiMetricBaselineBalanced.
+  ///
+  /// In fr, this message translates to:
+  /// **'Score équilibré de la règle de référence'**
+  String get aiMetricBaselineBalanced;
+
+  /// No description provided for @aiMetricBaselinePrecision.
+  ///
+  /// In fr, this message translates to:
+  /// **'Alertes correctes de la règle de référence'**
+  String get aiMetricBaselinePrecision;
+
+  /// No description provided for @aiMetricBaselineRecall.
+  ///
+  /// In fr, this message translates to:
+  /// **'Échecs détectés par la règle de référence'**
+  String get aiMetricBaselineRecall;
+
+  /// No description provided for @aiMetricRuleAgreement.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accord avec les règles à l’entraînement'**
+  String get aiMetricRuleAgreement;
+
+  /// No description provided for @aiMetricAccuracy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réponses correctes'**
+  String get aiMetricAccuracy;
+
+  /// No description provided for @aiMetricSilhouette.
+  ///
+  /// In fr, this message translates to:
+  /// **'Séparation des groupes'**
+  String get aiMetricSilhouette;
+
+  /// No description provided for @aiMetricInertia.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dispersion à l’intérieur des groupes'**
+  String get aiMetricInertia;
+
+  /// No description provided for @aiMetricPointsOutOf20.
+  ///
+  /// In fr, this message translates to:
+  /// **'{value} points sur 20'**
+  String aiMetricPointsOutOf20(String value);
+
+  /// No description provided for @aiOuladExternalLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Évalué sur OULAD, pas validé à l’ENIAD.'**
+  String get aiOuladExternalLimit;
+
+  /// No description provided for @aiOuladRegressionNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Estimation construite à partir des notes du module. Évaluée sur OULAD, pas validée à l’ENIAD.'**
+  String get aiOuladRegressionNotice;
+
+  /// No description provided for @aiOuladTreeSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Signal de révision expérimental'**
+  String get aiOuladTreeSubtitle;
+
+  /// No description provided for @aiOuladTreeExplanation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce signal se base sur la moyenne des deux premières notes. Il ne prédit pas ta réussite ou ton échec.'**
+  String get aiOuladTreeExplanation;
+
+  /// No description provided for @aiOuladTreeNeedGrades.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoute deux notes dans un même module pour afficher le signal de révision.'**
+  String get aiOuladTreeNeedGrades;
+
+  /// No description provided for @aiOuladReviewSuggested.
+  ///
+  /// In fr, this message translates to:
+  /// **'Révision suggérée'**
+  String get aiOuladReviewSuggested;
+
+  /// No description provided for @aiOuladNoSignal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de signal'**
+  String get aiOuladNoSignal;
+
+  /// No description provided for @aiOuladReviewHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une révision peut être utile. Ce n’est pas un verdict.'**
+  String get aiOuladReviewHint;
+
+  /// No description provided for @aiOuladNoSignalHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’absence de signal ne garantit pas la réussite.'**
+  String get aiOuladNoSignalHint;
+
+  /// No description provided for @aiOuladFalseAlerts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur OULAD, plus de la moitié des alertes étaient fausses.'**
+  String get aiOuladFalseAlerts;
+
   /// No description provided for @aiMetricsUnavailable.
   ///
   /// In fr, this message translates to:
@@ -2403,6 +2553,60 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{date} à {time}'**
   String dateRangeReminder(String date, String time);
+
+  /// No description provided for @settingsProfileIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les informations affichées ici proviennent de votre profil et de vos préférences enregistrés.'**
+  String get settingsProfileIntro;
+
+  /// No description provided for @settingsSaveProfileError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d’enregistrer le profil.'**
+  String get settingsSaveProfileError;
+
+  /// No description provided for @settingsSavePreferencesError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d’enregistrer les préférences.'**
+  String get settingsSavePreferencesError;
+
+  /// No description provided for @statisticsExport.
+  ///
+  /// In fr, this message translates to:
+  /// **'Exporter les données'**
+  String get statisticsExport;
+
+  /// No description provided for @statisticsPdfExport.
+  ///
+  /// In fr, this message translates to:
+  /// **'Exporter les notes et statistiques en PDF'**
+  String get statisticsPdfExport;
+
+  /// No description provided for @statisticsPdfSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rapport PDF enregistré.'**
+  String get statisticsPdfSaved;
+
+  /// No description provided for @statisticsPdfError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d’enregistrer le PDF.'**
+  String get statisticsPdfError;
+
+  /// No description provided for @statisticsPdfGrades.
+  ///
+  /// In fr, this message translates to:
+  /// **'Notes'**
+  String get statisticsPdfGrades;
+
+  /// No description provided for @statisticsCompareSelect.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sélectionnez les modules à comparer.'**
+  String get statisticsCompareSelect;
 }
 
 class _AppLocalizationsDelegate

@@ -1016,6 +1016,88 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiLimitationsTitle => 'Limitations reported by the API';
 
   @override
+  String get aiMetricOuladMae => 'Average error on OULAD';
+
+  @override
+  String get aiMetricOuladBaselineMae => 'Last grade on OULAD (baseline)';
+
+  @override
+  String get aiMetricMae => 'Average error';
+
+  @override
+  String get aiMetricRmse => 'Error that weights large misses more';
+
+  @override
+  String get aiMetricOuladBalanced => 'Balanced score on OULAD';
+
+  @override
+  String get aiMetricOuladPrecision => 'Correct alerts on OULAD';
+
+  @override
+  String get aiMetricOuladRecall => 'Fail outcomes detected on OULAD';
+
+  @override
+  String get aiMetricBaselineBalanced => 'Baseline rule: balanced score';
+
+  @override
+  String get aiMetricBaselinePrecision => 'Baseline rule: correct alerts';
+
+  @override
+  String get aiMetricBaselineRecall => 'Baseline rule: fail outcomes detected';
+
+  @override
+  String get aiMetricRuleAgreement => 'Training agreement with the rules';
+
+  @override
+  String get aiMetricAccuracy => 'Correct outcomes';
+
+  @override
+  String get aiMetricSilhouette => 'Separation between groups';
+
+  @override
+  String get aiMetricInertia => 'Spread within groups';
+
+  @override
+  String aiMetricPointsOutOf20(String value) {
+    return '$value points out of 20';
+  }
+
+  @override
+  String get aiOuladExternalLimit =>
+      'Evaluated on OULAD; not validated at ENIAD.';
+
+  @override
+  String get aiOuladRegressionNotice =>
+      'Estimate based on the module’s grades. Evaluated on OULAD; not validated at ENIAD.';
+
+  @override
+  String get aiOuladTreeSubtitle => 'Experimental study suggestion';
+
+  @override
+  String get aiOuladTreeExplanation =>
+      'This signal uses the average of the first two grades. It does not determine whether you will pass or fail.';
+
+  @override
+  String get aiOuladTreeNeedGrades =>
+      'Add two grades in the same module to see the study suggestion.';
+
+  @override
+  String get aiOuladReviewSuggested => 'Review suggested';
+
+  @override
+  String get aiOuladNoSignal => 'No signal';
+
+  @override
+  String get aiOuladReviewHint => 'Review may help. This is not a verdict.';
+
+  @override
+  String get aiOuladNoSignalHint => 'No signal does not guarantee a pass.';
+
+  @override
+  String get aiOuladFalseAlerts =>
+      'On OULAD, more than half of the alerts were false.';
+
+  @override
   String get aiMetricsUnavailable => 'Metrics unavailable.';
 
   @override
@@ -1317,4 +1399,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String dateRangeReminder(String date, String time) {
     return '$date at $time';
   }
+
+  @override
+  String get settingsProfileIntro =>
+      'This page shows your saved profile and preferences.';
+
+  @override
+  String get settingsSaveProfileError => 'Could not save the profile.';
+
+  @override
+  String get settingsSavePreferencesError => 'Could not save preferences.';
+
+  @override
+  String get statisticsExport => 'Export data';
+
+  @override
+  String get statisticsPdfExport => 'Export grades and statistics as PDF';
+
+  @override
+  String get statisticsPdfSaved => 'PDF report saved.';
+
+  @override
+  String get statisticsPdfError => 'Could not save the PDF.';
+
+  @override
+  String get statisticsPdfGrades => 'Grades';
+
+  @override
+  String get statisticsCompareSelect => 'Select the modules to compare.';
 }

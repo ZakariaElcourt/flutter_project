@@ -7,3 +7,6 @@ learning.db
 uploads/
 app/ml/saved_models/*
 !app/ml/saved_models/.gitkeep
+
+*.chat.sqlite3
+*.chat.sqlite3-*

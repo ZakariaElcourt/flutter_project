@@ -14,7 +14,19 @@ Future<Uri?> saveStatisticsCsv(
   StatisticsSnapshot snapshot,
   AppLocalizations labels,
 ) {
-  final rows = switch (type) {
+  return FilePicker.saveFile(
+    fileName: type == StatisticsCsv.grades ? 'notes.csv' : 'statistiques.csv',
+    mimeType: 'text/csv',
+    bytes: encodeCsv(statisticsExportRows(type, snapshot, labels)),
+  );
+}
+
+List<List<Object?>> statisticsExportRows(
+  StatisticsCsv type,
+  StatisticsSnapshot snapshot,
+  AppLocalizations labels,
+) {
+  return switch (type) {
     StatisticsCsv.grades => [
       [
         labels.commonModuleLabel,
@@ -50,11 +62,6 @@ Future<Uri?> saveStatisticsCsv(
         ],
     ],
   };
-  return FilePicker.saveFile(
-    fileName: type == StatisticsCsv.grades ? 'notes.csv' : 'statistiques.csv',
-    mimeType: 'text/csv',
-    bytes: encodeCsv(rows),
-  );
 }
 
 Uint8List encodeCsv(Iterable<List<Object?>> rows) {

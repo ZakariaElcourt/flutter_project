@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'controllers/app_preferences_controller.dart';
 import 'controllers/auth_controller.dart';
 import 'controllers/dashboard_controller.dart';
+import 'controllers/settings_controller.dart';
 import 'controllers/study_sessions_controller.dart';
 import 'core/network/api_client.dart';
 import 'data/services/auth_service.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/l10n.dart';
 import 'screens/ai_insights_screen.dart';
+import 'screens/assistant_chat_sheet.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/modules_screen.dart';
@@ -18,6 +20,7 @@ import 'screens/statistics_screen.dart';
 import 'screens/study_sessions_screen.dart';
 import 'services/fast_api_ai_insights_repository.dart';
 import 'services/ai_insights_repository.dart';
+import 'services/chat_repository.dart';
 import 'services/dashboard_repository.dart';
 import 'services/fast_api_recommendations_repository.dart';
 import 'services/fast_api_statistics_repository.dart';
@@ -31,6 +34,8 @@ import 'services/study_reminder_service.dart';
 import 'services/token_storage.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_bottom_nav.dart';
+import 'widgets/app_loading_skeleton.dart';
+import 'widgets/motion_indexed_stack.dart';
 
 void main() {
   runApp(const AiLearningDashboardApp());
@@ -50,6 +55,7 @@ class AiLearningDashboardApp extends StatefulWidget {
     this.moduleDetailsRepository,
     this.studySessionsRepository,
     this.settingsRepository,
+    this.chatRepository,
   });
 
   final AuthController? authController;
@@ -62,6 +68,7 @@ class AiLearningDashboardApp extends StatefulWidget {
   final ModuleDetailsRepository? moduleDetailsRepository;
   final StudySessionsRepository? studySessionsRepository;
   final SettingsRepository? settingsRepository;
+  final ChatRepository? chatRepository;
 
   @override
   State<AiLearningDashboardApp> createState() => _AiLearningDashboardAppState();
@@ -102,7 +109,9 @@ class _AiLearningDashboardAppState extends State<AiLearningDashboardApp> {
     _lastAuthStatus = current;
     if (current == AuthStatus.authenticated) {
       _handleRemindersPreference();
-      _preferencesController.loadForAuthenticatedUser();
+      _preferencesController.loadForAuthenticatedUser(
+        userId: _authController.user?.id,
+      );
     } else if (current == AuthStatus.unauthenticated) {
       _preferencesController.reset();
       _handleRemindersPreference();
@@ -113,7 +122,7 @@ class _AiLearningDashboardAppState extends State<AiLearningDashboardApp> {
     if (_ownsAuthController) {
       StudyReminderService.instance.setEnabled(
         _authController.status == AuthStatus.authenticated &&
-        (_preferencesController.preferences?.notificationsEnabled ?? true),
+            (_preferencesController.preferences?.notificationsEnabled ?? true),
       );
     }
   }
@@ -143,8 +152,22 @@ class _AiLearningDashboardAppState extends State<AiLearningDashboardApp> {
         return MaterialApp(
           title: 'AI Learning Dashboard',
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
+          theme: AppTheme.light(
+            accent: _preferencesController.accent,
+            highContrast: _preferencesController.highContrast,
+          ),
+          darkTheme: AppTheme.dark(
+            accent: _preferencesController.accent,
+            highContrast: _preferencesController.highContrast,
+          ),
+          highContrastTheme: AppTheme.light(
+            accent: _preferencesController.accent,
+            highContrast: true,
+          ),
+          highContrastDarkTheme: AppTheme.dark(
+            accent: _preferencesController.accent,
+            highContrast: true,
+          ),
           themeMode: _preferencesController.themeMode,
           locale: _preferencesController.locale,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -152,36 +175,33 @@ class _AiLearningDashboardAppState extends State<AiLearningDashboardApp> {
           builder: (context, child) {
             if (!_authController.isOffline.value ||
                 _authController.status != AuthStatus.authenticated) {
-              return child!;
+              return _preferencesController.wrapTextScale(context, child!);
             }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Material(
-                  color: Theme.of(context).colorScheme.secondaryContainer,
-                  child: SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
+            return _preferencesController.wrapTextScale(
+              context,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Material(
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        child: Text(context.l10n.offlineSnapshot),
                       ),
-                      child: Text(context.l10n.offlineSnapshot),
                     ),
                   ),
-                ),
-                Expanded(child: child!),
-              ],
+                  Expanded(child: child!),
+                ],
+              ),
             );
           },
           home: switch (_authController.status) {
-            AuthStatus.loading => Scaffold(
-              body: Center(
-                child: CircularProgressIndicator(
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-            ),
+            AuthStatus.loading => const _SessionLoadingScreen(),
             AuthStatus.error => _SessionErrorScreen(
               message: _authController.errorMessage,
               onRetry: _authController.initialize,
@@ -191,6 +211,9 @@ class _AiLearningDashboardAppState extends State<AiLearningDashboardApp> {
               authController: _authController,
             ),
             AuthStatus.authenticated => _AppNavigationShell(
+              key: ValueKey(_authController.user?.id),
+              chatRepository:
+                  widget.chatRepository ?? ChatRepository(sharedApiClient),
               onLogout: _authController.logout,
               preferencesController: _preferencesController,
               repository: widget.repository ?? defaultDashboardRepository,
@@ -221,6 +244,8 @@ class _AiLearningDashboardAppState extends State<AiLearningDashboardApp> {
 
 class _AppNavigationShell extends StatefulWidget {
   const _AppNavigationShell({
+    super.key,
+    required this.chatRepository,
     required this.onLogout,
     required this.preferencesController,
     required this.repository,
@@ -234,6 +259,7 @@ class _AppNavigationShell extends StatefulWidget {
   });
 
   final VoidCallback onLogout;
+  final ChatRepository chatRepository;
   final AppPreferencesController preferencesController;
 
   final DashboardRepository repository;
@@ -253,8 +279,12 @@ class _AppNavigationShellState extends State<_AppNavigationShell> {
   int _selectedIndex = 0;
   int _modulesRefreshToken = 0;
   int _statisticsRefreshToken = 0;
+  String? _assistantConversation;
+  ModalRoute<dynamic>? _assistantRoute;
+  bool _assistantOpening = false;
   late final DashboardController _dashboardController;
   late final StudySessionsController _studySessionsController;
+  late final SettingsController _settingsController;
 
   @override
   void initState() {
@@ -264,14 +294,27 @@ class _AppNavigationShellState extends State<_AppNavigationShell> {
       repository: widget.studySessionsRepository,
       modulesRepository: widget.modulesRepository,
     );
+    _settingsController = SettingsController(
+      repository: widget.settingsRepository,
+      onPreferencesSaved: widget.preferencesController.applySavedPreferences,
+    );
     _dashboardController.loadDashboard();
     _studySessionsController.load();
+    _settingsController.load();
   }
 
   @override
   void dispose() {
     _dashboardController.dispose();
     _studySessionsController.dispose();
+    _settingsController.dispose();
+    final route = _assistantRoute;
+    final navigator = route?.navigator;
+    if (route != null && navigator != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (navigator.mounted && route.isActive) navigator.removeRoute(route);
+      });
+    }
     super.dispose();
   }
 
@@ -296,7 +339,38 @@ class _AppNavigationShellState extends State<_AppNavigationShell> {
     setState(() => _selectedIndex = index);
   }
 
+  Future<void> _openAssistant() async {
+    if (_assistantOpening) return;
+    _assistantOpening = true;
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        constraints: const BoxConstraints(maxWidth: 740),
+        sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+            ? AnimationStyle.noAnimation
+            : null,
+        builder: (context) {
+          _assistantRoute = ModalRoute.of(context);
+          return AssistantChatSheet(
+            repository: widget.chatRepository,
+            initialConversation: _assistantConversation,
+            onConversationChanged: (id) {
+              if (mounted) _assistantConversation = id;
+            },
+          );
+        },
+      );
+    } finally {
+      _assistantOpening = false;
+      _assistantRoute = null;
+    }
+  }
+
   void _openRecommendations() {
+    final width = context.size?.width ?? MediaQuery.sizeOf(context).width;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => RecommendationsScreen(
@@ -304,6 +378,7 @@ class _AppNavigationShellState extends State<_AppNavigationShell> {
           modulesRepository: widget.modulesRepository,
           moduleDetailsRepository: widget.moduleDetailsRepository,
           currentNavIndex: _selectedIndex,
+          showBottomNavigationBar: width < workspaceRailBreakpoint,
           onNavIndexChanged: (index) {
             Navigator.of(context).pop();
             _selectDestination(index);
@@ -315,53 +390,113 @@ class _AppNavigationShellState extends State<_AppNavigationShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: [
-          DashboardScreen(
+    final colors = Theme.of(context).colorScheme;
+    final assistant = Material(
+      elevation: 2,
+      color: colors.primaryContainer,
+      shape: const CircleBorder(),
+      child: IconButton(
+        key: const ValueKey('assistant-chat-launcher'),
+        tooltip: AssistantChatSheet.label(context),
+        color: colors.onPrimaryContainer,
+        onPressed: _openAssistant,
+        icon: const Icon(Icons.auto_awesome),
+      ),
+    );
+    final page = MotionIndexedStack(
+      index: _selectedIndex,
+      children: [
+        ListenableBuilder(
+          listenable: _settingsController,
+          builder: (context, _) => DashboardScreen(
             controller: _dashboardController,
             repository: widget.repository,
             showBottomNavigationBar: false,
+            onNavIndexChanged: _selectDestination,
+            studentName: _settingsController.profile?.fullName,
           ),
-          ModulesScreen(
-            repository: widget.modulesRepository,
-            moduleDetailsRepository: widget.moduleDetailsRepository,
-            showBottomNavigationBar: false,
-            refreshToken: _modulesRefreshToken,
+        ),
+        ModulesScreen(
+          repository: widget.modulesRepository,
+          moduleDetailsRepository: widget.moduleDetailsRepository,
+          showBottomNavigationBar: false,
+          refreshToken: _modulesRefreshToken,
+        ),
+        StudySessionsScreen(
+          controller: _studySessionsController,
+          notificationsEnabled:
+              widget.preferencesController.preferences?.notificationsEnabled ??
+              true,
+        ),
+        StatisticsScreen(
+          repository: widget.statisticsRepository,
+          refreshToken: _statisticsRefreshToken,
+        ),
+        AiInsightsScreen(
+          repository: widget.aiInsightsRepository,
+          modulesRepository: widget.modulesRepository,
+          onOpenRecommendations: _openRecommendations,
+        ),
+        SettingsScreen(
+          controller: _settingsController,
+          displayPreferences: widget.preferencesController,
+          onLogout: widget.onLogout,
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final showRail = width >= workspaceRailBreakpoint;
+        return Scaffold(
+          body: Row(
+            children: [
+              SizedBox(
+                width: showRail
+                    ? (width >= workspaceExpandedRailBreakpoint ? 220 : 78)
+                    : 0,
+                child: showRail
+                    ? DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: BorderDirectional(
+                            end: BorderSide(color: colors.outlineVariant),
+                          ),
+                        ),
+                        child: WorkspaceNavigationRail(
+                          currentIndex: _selectedIndex,
+                          onDestinationSelected: _selectDestination,
+                          extended: width >= workspaceExpandedRailBreakpoint,
+                          assistant: assistant,
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              Expanded(child: page),
+            ],
           ),
-          StudySessionsScreen(
-            controller: _studySessionsController,
-            notificationsEnabled:
-                widget
-                    .preferencesController
-                    .preferences
-                    ?.notificationsEnabled ??
-                true,
-          ),
-          StatisticsScreen(
-            repository: widget.statisticsRepository,
-            refreshToken: _statisticsRefreshToken,
-          ),
-          AiInsightsScreen(
-            repository: widget.aiInsightsRepository,
-            modulesRepository: widget.modulesRepository,
-            onOpenRecommendations: _openRecommendations,
-          ),
-          SettingsScreen(
-            repository: widget.settingsRepository,
-            onLogout: widget.onLogout,
-            onPreferencesSaved:
-                widget.preferencesController.applySavedPreferences,
-          ),
-        ],
-      ),
-      bottomNavigationBar: AppBottomNav(
-        currentIndex: _selectedIndex,
-        onDestinationSelected: _selectDestination,
-      ),
+          floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+          floatingActionButton: showRail ? null : assistant,
+          bottomNavigationBar: showRail
+              ? null
+              : AppBottomNav(
+                  currentIndex: _selectedIndex,
+                  onDestinationSelected: _selectDestination,
+                ),
+        );
+      },
     );
   }
+}
+
+class _SessionLoadingScreen extends StatelessWidget {
+  const _SessionLoadingScreen();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: AppLoadingSkeleton(label: context.l10n.commonLoading),
+    ),
+  );
 }
 
 class _SessionErrorScreen extends StatelessWidget {

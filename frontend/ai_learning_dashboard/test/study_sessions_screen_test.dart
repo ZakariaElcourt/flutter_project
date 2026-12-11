@@ -10,6 +10,31 @@ import 'support/modules_test_fixtures.dart';
 import 'support/study_sessions_test_fixtures.dart';
 
 void main() {
+  testWidgets('keeps the period filter usable at 360px and larger text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 820);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final repository = MemoryStudySessionsRepository(
+      sessions: [testStudySession()],
+    );
+    await tester.pumpWidget(_app(repository));
+    await tester.pumpAndSettle();
+    expect(find.text('Historique des séances'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.date_range_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('7 derniers jours'));
+    await tester.pumpAndSettle();
+    expect(find.text('7 derniers jours'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(repository.fetchCount, 1);
+  });
+
   testWidgets('Shows zero sessions and zero minutes for an empty response', (
     WidgetTester tester,
   ) async {

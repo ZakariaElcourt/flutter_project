@@ -128,13 +128,6 @@ class _DashboardStatisticsModuleCardBody extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(
-                module.code,
-                style: textTheme.labelMedium?.copyWith(
-                  color: colors.textMuted,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -142,6 +135,13 @@ class _DashboardStatisticsModuleCardBody extends StatelessWidget {
             spacing: 8,
             runSpacing: 4,
             children: [
+              Text(
+                module.code,
+                style: textTheme.labelMedium?.copyWith(
+                  color: colors.textMuted,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               Text(
                 context.l10n.modulesCoeff(
                   AcademicFormatters.formatScore(module.coefficient),
@@ -161,26 +161,32 @@ class _DashboardStatisticsModuleCardBody extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                context.l10n.modulesCurrentAverage,
-                style: textTheme.bodySmall?.copyWith(
-                  color: colors.textSecondary,
-                  fontWeight: FontWeight.w600,
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text(
+                  context.l10n.modulesCurrentAverage,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              Text(
-                average == null
-                    ? '--'
-                    : '${AcademicFormatters.formatScore(average)} / 20',
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: scoreColor,
+                Text(
+                  average == null
+                      ? '--'
+                      : '${AcademicFormatters.formatScore(average)} / 20',
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: scoreColor,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           ClipRRect(
@@ -565,8 +571,11 @@ class _AcademicModuleCardBody extends StatelessWidget {
             ),
             if (average != null) ...[
               const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     context.l10n.modulesCurrentAverage,
@@ -575,8 +584,8 @@ class _AcademicModuleCardBody extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  RichText(
-                    text: TextSpan(
+                  Text.rich(
+                    TextSpan(
                       children: [
                         TextSpan(
                           text: AcademicFormatters.formatScore(average),
@@ -602,6 +611,7 @@ class _AcademicModuleCardBody extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
                 child: LinearProgressIndicator(
                   value: progress,
+                  semanticsLabel: context.l10n.modulesCurrentAverage,
                   minHeight: 7,
                   backgroundColor: context.semanticColors.background,
                   valueColor: AlwaysStoppedAnimation<Color>(scoreColor!),
@@ -610,7 +620,7 @@ class _AcademicModuleCardBody extends StatelessWidget {
             ],
             const SizedBox(height: 14),
             Align(
-              alignment: Alignment.centerRight,
+              alignment: AlignmentDirectional.centerEnd,
               child: TextButton.icon(
                 onPressed: onViewDetails,
                 style: TextButton.styleFrom(

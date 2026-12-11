@@ -22,6 +22,7 @@ class RecommendationsScreen extends StatefulWidget {
     required this.modulesRepository,
     required this.moduleDetailsRepository,
     this.currentNavIndex = 4,
+    this.showBottomNavigationBar = true,
     this.onNavIndexChanged,
   });
 
@@ -29,6 +30,7 @@ class RecommendationsScreen extends StatefulWidget {
   final ModulesRepository modulesRepository;
   final ModuleDetailsRepository moduleDetailsRepository;
   final int currentNavIndex;
+  final bool showBottomNavigationBar;
   final ValueChanged<int>? onNavIndexChanged;
 
   @override
@@ -86,7 +88,8 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: widget.onNavIndexChanged == null
+      bottomNavigationBar:
+          !widget.showBottomNavigationBar || widget.onNavIndexChanged == null
           ? null
           : AppBottomNav(
               currentIndex: widget.currentNavIndex,
@@ -535,22 +538,9 @@ class _RecommendationCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              recommendation.moduleName,
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    color: context.semanticColors.navy,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          _PriorityBadge(style: style),
-                        ],
+                      _RecommendationHeader(
+                        module: recommendation.moduleName,
+                        style: style,
                       ),
                       const SizedBox(height: 8),
                       Wrap(
@@ -601,16 +591,9 @@ class _RecommendationCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: FilledButton.icon(
                           onPressed: onViewModule,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: context.semanticColors.navy,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
                           icon: const Icon(Icons.arrow_forward_rounded),
                           label: Text(context.l10n.recommendationsViewModule),
                         ),
@@ -623,6 +606,38 @@ class _RecommendationCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _RecommendationHeader extends StatelessWidget {
+  const _RecommendationHeader({required this.module, required this.style});
+
+  final String module;
+  final _PriorityStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = Semantics(
+      header: true,
+      child: Text(module, style: Theme.of(context).textTheme.titleMedium),
+    );
+    final badge = _PriorityBadge(style: style);
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final width = MediaQuery.sizeOf(context).width.clamp(0.0, 960.0);
+    if ((width - 72) / scale < 300) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [title, const SizedBox(height: 6), badge],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: title),
+        const SizedBox(width: 12),
+        badge,
+      ],
     );
   }
 }
@@ -973,7 +988,7 @@ class _RecommendationsErrorView extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Impossible de charger les recommandations',
+              context.l10n.recommendationsLoadErrorTitle,
               style: TextStyle(
                 color: context.semanticColors.navy,
                 fontWeight: FontWeight.w800,

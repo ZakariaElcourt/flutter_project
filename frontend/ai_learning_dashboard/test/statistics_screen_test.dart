@@ -56,6 +56,84 @@ void main() {
     expect(find.text('1h 30m'), findsOneWidget);
   });
 
+  testWidgets('la comparaison filtre les barres sans recharger les données', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    final client = _client(
+      requests: requests,
+      responseFor: (request) {
+        if (request.url.path == '/statistics/modules') {
+          return http.Response(
+            jsonEncode([
+              _module(),
+              {..._algebra(), 'average': 13.5},
+            ]),
+            200,
+          );
+        }
+        return _normalResponse(request);
+      },
+    );
+    addTearDown(client.close);
+    await tester.pumpWidget(_app(FastApiStatisticsRepository(client: client)));
+    await tester.pumpAndSettle();
+
+    final chart = find.byType(BarChart);
+    await tester.scrollUntilVisible(
+      chart,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<BarChart>(chart).data.barGroups, hasLength(2));
+
+    final chip = find.widgetWithText(FilterChip, 'Deep Learning').last;
+    await tester.drag(find.byType(ListView).first, const Offset(0, 150));
+    await tester.pumpAndSettle();
+    await tester.tap(chip.hitTestable());
+    await tester.pumpAndSettle();
+    expect(tester.widget<BarChart>(chart).data.barGroups, hasLength(1));
+    expect(requests, hasLength(2));
+  });
+
+  testWidgets('zooms and resets the progression chart without an API reload', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    final client = _client(requests: requests, responseFor: _normalResponse);
+    addTearDown(client.close);
+    await tester.pumpWidget(_app(FastApiStatisticsRepository(client: client)));
+    await tester.pumpAndSettle();
+
+    final zoomIn = find.byTooltip('Agrandir le graphique');
+    await tester.scrollUntilVisible(
+      zoomIn,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final chart = tester.widget<LineChart>(find.byType(LineChart));
+    final controller = chart.transformationConfig.transformationController!;
+    final count = requests.length;
+    expect(chart.transformationConfig.scaleAxis, FlScaleAxis.horizontal);
+    expect(chart.data.minY, 0);
+    expect(chart.data.maxY, 20);
+    expect(controller.value.getMaxScaleOnAxis(), 1);
+
+    await tester.tap(zoomIn);
+    await tester.pumpAndSettle();
+    expect(controller.value.getMaxScaleOnAxis(), 1.5);
+    await tester.tap(find.byTooltip('Réduire le graphique'));
+    await tester.pumpAndSettle();
+    expect(controller.value.getMaxScaleOnAxis(), closeTo(1, 0.001));
+    await tester.tap(zoomIn);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Réinitialiser le zoom'));
+    await tester.pumpAndSettle();
+    expect(controller.value.getMaxScaleOnAxis(), 1);
+    expect(requests, hasLength(count));
+  });
+
   testWidgets('une seule note est affichée sans courbe de tendance', (
     WidgetTester tester,
   ) async {

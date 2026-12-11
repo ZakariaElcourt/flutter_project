@@ -26,6 +26,7 @@ class DashboardScreen extends StatefulWidget {
     this.currentNavIndex = 0,
     this.onNavIndexChanged,
     this.showBottomNavigationBar = true,
+    this.studentName,
   });
 
   final DashboardController? controller;
@@ -33,6 +34,7 @@ class DashboardScreen extends StatefulWidget {
   final int currentNavIndex;
   final ValueChanged<int>? onNavIndexChanged;
   final bool showBottomNavigationBar;
+  final String? studentName;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -189,6 +191,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               DashboardStatus.loaded => _DashboardLoadedView(
                 data: data!,
                 onRefresh: _controller.refreshDashboard,
+                studentName: widget.studentName,
+                onNavIndexChanged: widget.onNavIndexChanged,
               ),
             },
           ),
@@ -217,98 +221,141 @@ class _DashboardScreenState extends State<DashboardScreen> {
 }
 
 class _DashboardLoadedView extends StatelessWidget {
-  const _DashboardLoadedView({required this.data, required this.onRefresh});
+  const _DashboardLoadedView({
+    required this.data,
+    required this.onRefresh,
+    this.studentName,
+    this.onNavIndexChanged,
+  });
 
   final DashboardModel data;
   final Future<void> Function() onRefresh;
+  final String? studentName;
+  final ValueChanged<int>? onNavIndexChanged;
+
+  Widget _block(String title, int count, String subtitle, Widget content) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionHeader(title: title, count: count, subtitle: subtitle),
+        const SizedBox(height: 12),
+        content,
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final labels = context.l10n;
+    final colorScheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final horizontalPadding = constraints.maxWidth >= 700 ? 28.0 : 18.0;
-        final isWide = constraints.maxWidth >= 640;
+        final contentWidth = constraints.maxWidth.clamp(0, 1160);
+        final gutter = contentWidth >= 760 ? 28.0 : 16.0;
+        final isWide = contentWidth >= 760;
+        final chart = ProgressChart(
+          points: data.gradeEvolution
+              .map(
+                (assessment) => GradePoint(
+                  label: AcademicFormatters.formatShortDate(
+                    assessment.assessmentDate,
+                  ),
+                  score: assessment.score,
+                  date: assessment.assessmentDate,
+                  moduleName: assessment.moduleName,
+                ),
+              )
+              .toList(growable: false),
+        );
+        final recentNotes = _block(
+          labels.dashboardLatestAssessments,
+          data.recentAssessments.length,
+          labels.dashboardLatestAssessmentsSubtitle,
+          _RecentAssessmentsSection(assessments: data.recentAssessments),
+        );
+        final recentSessions = _block(
+          labels.dashboardRecentSessions,
+          data.recentStudySessions.length,
+          labels.dashboardRecentSessionsSubtitle,
+          _RecentSessionsSection(sessions: data.recentStudySessions),
+        );
 
         return RefreshIndicator(
-          color: context.semanticColors.blue,
+          color: colorScheme.primary,
           onRefresh: onRefresh,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
+              constraints: const BoxConstraints(maxWidth: 1160),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  horizontalPadding,
-                  16,
-                  horizontalPadding,
-                  104,
-                ),
+                padding: EdgeInsets.fromLTRB(gutter, 20, gutter, 108),
                 children: [
-                  _DashboardHeader(onRefresh: onRefresh),
+                  _DashboardHeader(
+                    onRefresh: onRefresh,
+                    studentName: studentName,
+                  ),
+                  if (onNavIndexChanged case final navigate?) ...[
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => navigate(1),
+                          icon: const Icon(Icons.menu_book_outlined, size: 18),
+                          label: Text(labels.modulesTitle),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => navigate(3),
+                          icon: const Icon(
+                            Icons.query_stats_outlined,
+                            size: 18,
+                          ),
+                          label: Text(labels.statisticsTitle),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 20),
-                  _OverallAverageHeroCard(data: data),
-                  const SizedBox(height: 18),
-                  _StatsSection(data: data, isWide: isWide),
-                  const SizedBox(height: 22),
-                  ProgressChart(
-                    points: data.gradeEvolution
-                        .map(
-                          (assessment) => GradePoint(
-                            label: AcademicFormatters.formatShortDate(
-                              assessment.assessmentDate,
-                            ),
-                            score: assessment.score,
-                            date: assessment.assessmentDate,
-                            moduleName: assessment.moduleName,
-                          ),
-                        )
-                        .toList(growable: false),
-                  ),
-                  const SizedBox(height: 26),
-                  _SectionHeader(
-                    title: context.l10n.statisticsAveragesByModule,
-                    count: data.modules.length,
-                    subtitle: context.l10n.dashboardModulesAverageSubtitle,
-                  ),
-                  const SizedBox(height: 12),
-                  _WatchedModulesSection(modules: data.modules, isWide: isWide),
-                  const SizedBox(height: 26),
-                  _SectionHeader(
-                    title: context.l10n.dashboardLatestAssessments,
-                    count: data.recentAssessments.length,
-                    subtitle: context.l10n.dashboardLatestAssessmentsSubtitle,
-                  ),
-                  const SizedBox(height: 12),
-                  _RecentAssessmentsSection(
-                    assessments: data.recentAssessments,
-                  ),
-                  const SizedBox(height: 26),
-                  _SectionHeader(
-                    title: context.l10n.dashboardRecentSessions,
-                    subtitle: context.l10n.dashboardRecentSessionsSubtitle,
-                    count: data.recentStudySessions.length,
-                  ),
-                  const SizedBox(height: 12),
-                  if (data.recentStudySessions.isEmpty)
-                    Text(context.l10n.sessionsEmptyTitle)
+                  if (isWide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: _OverallAverageHeroCard(data: data)),
+                        const SizedBox(width: 18),
+                        Expanded(flex: 2, child: chart),
+                      ],
+                    )
                   else
-                    for (final session in data.recentStudySessions)
-                      ListTile(
-                        leading: const Icon(Icons.timer_outlined),
-                        title: Text(session.title),
-                        subtitle: Text(
-                          context.l10n.dashboardSessionMetadata(
-                            session.moduleName,
-                            MaterialLocalizations.of(context)
-                                .formatShortDate(session.date),
-                          ),
-                        ),
-                        trailing: Text(
-                          context.l10n.sessionsMinutesValue(
-                            session.durationMinutes,
-                          ),
-                        ),
-                      ),
+                    _OverallAverageHeroCard(data: data),
+                  const SizedBox(height: 16),
+                  _StatsSection(data: data, isWide: isWide),
+                  if (!isWide) ...[const SizedBox(height: 22), chart],
+                  const SizedBox(height: 28),
+                  _block(
+                    labels.statisticsAveragesByModule,
+                    data.modules.length,
+                    labels.dashboardModulesAverageSubtitle,
+                    _WatchedModulesSection(
+                      modules: data.modules,
+                      isWide: isWide,
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  if (isWide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: recentNotes),
+                        const SizedBox(width: 18),
+                        Expanded(child: recentSessions),
+                      ],
+                    )
+                  else ...[
+                    recentNotes,
+                    const SizedBox(height: 24),
+                    recentSessions,
+                  ],
                 ],
               ),
             ),
@@ -319,14 +366,72 @@ class _DashboardLoadedView extends StatelessWidget {
   }
 }
 
+class _RecentSessionsSection extends StatelessWidget {
+  const _RecentSessionsSection({required this.sessions});
+
+  final List<DashboardStudySession> sessions;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.semanticColors;
+    if (sessions.isEmpty) {
+      return _InlineEmptyCard(
+        icon: Icons.timer_outlined,
+        color: Theme.of(context).colorScheme.primary,
+        message: context.l10n.sessionsEmptyTitle,
+      );
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < sessions.length; i++) ...[
+            ListTile(
+              leading: Icon(
+                Icons.timer_outlined,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              title: Text(sessions[i].title),
+              subtitle: Text(
+                context.l10n.dashboardSessionMetadata(
+                  sessions[i].moduleName,
+                  MaterialLocalizations.of(context)
+                      .formatShortDate(sessions[i].date),
+                ),
+              ),
+              trailing: Text(
+                context.l10n.sessionsMinutesValue(sessions[i].durationMinutes),
+              ),
+            ),
+            if (i < sessions.length - 1)
+              Divider(
+                height: 1,
+                indent: 16,
+                endIndent: 16,
+                color: colors.border,
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _DashboardHeader extends StatelessWidget {
-  const _DashboardHeader({required this.onRefresh});
+  const _DashboardHeader({required this.onRefresh, this.studentName});
+
+  final String? studentName;
 
   final VoidCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final name = studentName?.trim();
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -339,7 +444,7 @@ class _DashboardHeader extends StatelessWidget {
             children: [
               Text(
                 context.l10n.dashboardTitle,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
@@ -349,8 +454,10 @@ class _DashboardHeader extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                context.l10n.dashboardSubtitle,
-                maxLines: 1,
+                name != null && name.isNotEmpty
+                    ? name
+                    : context.l10n.dashboardSubtitle,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: context.semanticColors.textMuted),
               ),
@@ -383,25 +490,16 @@ class _StudentAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(2.5),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [context.semanticColors.blue, context.semanticColors.violet],
+    final colors = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      child: Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          color: colors.primaryContainer,
+          borderRadius: BorderRadius.circular(16),
         ),
-      ),
-      child: CircleAvatar(
-        radius: 24,
-        backgroundColor: context.semanticColors.navy,
-        child: const Text(
-          'AI',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w800,
-            fontSize: 15,
-          ),
-        ),
+        child: Icon(Icons.school_outlined, color: colors.onPrimaryContainer),
       ),
     );
   }
@@ -414,119 +512,89 @@ class _OverallAverageHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final average = data.overallAverage;
-    final progress = average == null ? null : (average / 20.0).clamp(0.0, 1.0);
-
+    final fraction = average == null ? null : (average / 20).clamp(0.0, 1.0);
+    final primary = colors.primary;
+    final base = context.semanticColors.surface;
+    final tint = Color.alphaBlend(primary.withValues(alpha: .075), base);
+    final labels = context.l10n;
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: context.semanticColors.border),
         gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            context.semanticColors.navy,
-            context.semanticColors.blue,
-            context.semanticColors.violet,
-          ],
-          stops: [0.0, 0.62, 1.0],
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [tint, base],
         ),
-        boxShadow: [
-          BoxShadow(
-            color: context.semanticColors.blue.withValues(alpha: 0.25),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 5,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  context.l10n.dashboardWeightedAverage,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+              Icon(Icons.insights_outlined, color: primary, size: 20),
+              Text(
+                labels.dashboardWeightedAverage,
+                style: theme.textTheme.labelLarge?.copyWith(color: primary),
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 15),
           Text(
-            context.l10n.dashboardOverallAverage,
-            style: textTheme.bodyMedium?.copyWith(
-              color: Colors.white.withValues(alpha: 0.85),
-              fontWeight: FontWeight.w500,
-            ),
+            labels.dashboardOverallAverage,
+            style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: 6),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
             children: [
               Text(
-                average == null ? '—' : AcademicFormatters.formatScore(average),
-                style: textTheme.displaySmall?.copyWith(
-                  color: Colors.white,
+                average == null
+                    ? '\u2014'
+                    : AcademicFormatters.formatScore(average),
+                style: theme.textTheme.displaySmall?.copyWith(
+                  color: colors.onSurface,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: -1.0,
+                  letterSpacing: -1.2,
                 ),
               ),
-              if (average != null) ...[
-                const SizedBox(width: 6),
+              if (average != null)
                 Text(
                   '/ 20',
-                  style: textTheme.titleLarge?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.8),
-                    fontWeight: FontWeight.w600,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
-              ],
             ],
           ),
-          if (progress != null) ...[
-            const SizedBox(height: 16),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 8,
-                backgroundColor: Colors.white.withValues(alpha: 0.22),
-                valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              context.l10n.dashboardAverageFromCoefficients,
-              style: textTheme.bodySmall?.copyWith(
-                color: Colors.white.withValues(alpha: 0.92),
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ] else ...[
-            const SizedBox(height: 8),
-            Text(
-              context.l10n.dashboardAddAssessmentForAverage,
-              style: textTheme.bodySmall?.copyWith(
-                color: Colors.white.withValues(alpha: 0.92),
-                fontWeight: FontWeight.w500,
-              ),
+          if (fraction != null) ...[
+            const SizedBox(height: 14),
+            LinearProgressIndicator(
+              semanticsLabel: labels.dashboardOverallAverage,
+              value: fraction,
+              borderRadius: BorderRadius.circular(10),
+              minHeight: 7,
+              backgroundColor: colors.surfaceContainerHighest,
+              color: primary,
             ),
           ],
+          const SizedBox(height: 12),
+          Text(
+            average == null
+                ? labels.dashboardAddAssessmentForAverage
+                : labels.dashboardAverageFromCoefficients,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );
@@ -618,7 +686,10 @@ class _SectionHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     title,
@@ -627,7 +698,6 @@ class _SectionHeader extends StatelessWidget {
                       color: context.semanticColors.navy,
                     ),
                   ),
-                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -679,28 +749,23 @@ class _WatchedModulesSection extends StatelessWidget {
       );
     }
 
-    if (!isWide) {
-      return Column(
-        children: [
-          for (var i = 0; i < modules.length; i++) ...[
-            ModuleCard.statistics(module: modules[i]),
-            if (i < modules.length - 1) const SizedBox(height: 12),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gap = 14.0;
+        final columns = !isWide ? 1 : (constraints.maxWidth >= 1010 ? 3 : 2);
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final module in modules)
+              SizedBox(
+                width: width.floorToDouble(),
+                child: ModuleCard.statistics(module: module),
+              ),
           ],
-        ],
-      );
-    }
-
-    return Wrap(
-      spacing: 14,
-      runSpacing: 14,
-      children: modules
-          .map(
-            (module) => SizedBox(
-              width: 440,
-              child: ModuleCard.statistics(module: module),
-            ),
-          )
-          .toList(),
+        );
+      },
     );
   }
 }
@@ -914,11 +979,16 @@ class _DashboardLoadingView extends StatelessWidget {
               ),
             ),
             SizedBox(width: 10),
-            Text(
-              context.l10n.dashboardLoading,
-              style: TextStyle(
-                color: context.semanticColors.textMuted,
-                fontWeight: FontWeight.w600,
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  context.l10n.dashboardLoading,
+                  style: TextStyle(
+                    color: context.semanticColors.textMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
           ],

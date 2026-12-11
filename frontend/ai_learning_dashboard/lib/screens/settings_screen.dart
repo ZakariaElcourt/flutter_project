@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../controllers/app_preferences_controller.dart';
 import '../controllers/settings_controller.dart';
 import '../core/config/api_config.dart';
 import '../l10n/l10n.dart';
@@ -11,6 +12,13 @@ import '../services/settings_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/avatar_picker_field.dart';
 
+String _settingsCopy(BuildContext context, String fr, String en, String ar) =>
+    switch (Localizations.localeOf(context).languageCode) {
+      'ar' => ar,
+      'en' => en,
+      _ => fr,
+    };
+
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
@@ -18,9 +26,11 @@ class SettingsScreen extends StatefulWidget {
     this.repository,
     this.onLogout,
     this.onPreferencesSaved,
+    this.displayPreferences,
   });
 
   final SettingsController? controller;
+  final AppPreferencesController? displayPreferences;
   final SettingsRepository? repository;
   final VoidCallback? onLogout;
   final void Function(UserPreferencesModel)? onPreferencesSaved;
@@ -120,20 +130,61 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onRefresh: _controller.load,
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 840),
+                constraints: const BoxConstraints(maxWidth: 1080),
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
                   children: [
                     const _SettingsIntroCard(),
                     const SizedBox(height: 18),
-                    _SectionTitle(title: l10n.settingsProfileSection),
-                    const SizedBox(height: 10),
-                    _buildProfileSection(),
-                    const SizedBox(height: 24),
-                    _SectionTitle(title: l10n.settingsPreferencesSection),
-                    const SizedBox(height: 10),
-                    _buildPreferencesSection(),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final profile = Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _SectionTitle(title: l10n.settingsProfileSection),
+                            const SizedBox(height: 10),
+                            _buildProfileSection(),
+                          ],
+                        );
+                        final preferences = Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _SectionTitle(
+                              title: l10n.settingsPreferencesSection,
+                            ),
+                            const SizedBox(height: 10),
+                            _buildPreferencesSection(),
+                            if (widget.displayPreferences
+                                case final display?) ...[
+                              const SizedBox(height: 16),
+                              _AppearanceCard(controller: display),
+                            ],
+                          ],
+                        );
+                        final isRoomy =
+                            constraints.maxWidth >= 900 &&
+                            MediaQuery.textScalerOf(context).scale(16) < 21;
+                        if (!isRoomy) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              profile,
+                              const SizedBox(height: 24),
+                              preferences,
+                            ],
+                          );
+                        }
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: profile),
+                            const SizedBox(width: 20),
+                            Expanded(child: preferences),
+                          ],
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -221,22 +272,55 @@ class _SettingsIntroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    final colors = context.semanticColors;
+    final type = Theme.of(context).textTheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [colors.infoSoft, colors.surface],
+          begin: AlignmentDirectional.centerStart,
+          end: AlignmentDirectional.centerEnd,
+        ),
+        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            Icon(
-              Icons.manage_accounts_outlined,
-              size: 38,
-              color: context.semanticColors.blue,
+            ExcludeSemantics(
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(Icons.manage_accounts_outlined, color: colors.blue),
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(
-                'Les informations affichées ici proviennent de votre profil et de vos préférences enregistrés.',
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: context.semanticColors.textSecondary),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _settingsCopy(
+                      context,
+                      'Votre espace',
+                      'Your workspace',
+                      'مساحتك',
+                    ),
+                    style: type.titleMedium,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    context.l10n.settingsProfileIntro,
+                    style: type.bodyMedium?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -253,13 +337,9 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: TextStyle(
-        color: context.semanticColors.navy,
-        fontSize: 18,
-        fontWeight: FontWeight.w800,
-      ),
+    return Semantics(
+      header: true,
+      child: Text(title, style: Theme.of(context).textTheme.titleLarge),
     );
   }
 }
@@ -283,7 +363,7 @@ class _LoadingCard extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
             const SizedBox(width: 12),
-            Text(label),
+            Flexible(child: Text(label)),
           ],
         ),
       ),
@@ -493,6 +573,142 @@ class _ProfileAvatar extends StatelessWidget {
   }
 }
 
+class _AppearanceCard extends StatelessWidget {
+  const _AppearanceCard({required this.controller});
+
+  final AppPreferencesController controller;
+
+  String _label(BuildContext context, String fr, String en, String ar) =>
+      switch (Localizations.localeOf(context).languageCode) {
+        'ar' => ar,
+        'en' => en,
+        _ => fr,
+      };
+
+  Future<void> _save(BuildContext context, Future<bool> operation) async {
+    if (await operation || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _label(
+            context,
+            'Réglage appliqué, mais non mémorisé sur cet appareil.',
+            'Setting applied, but not saved on this device.',
+            'تم تطبيق الإعداد، لكن لم يتم حفظه على هذا الجهاز.',
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final label = _label;
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                label(
+                  context,
+                  'Apparence et accessibilité',
+                  'Appearance and accessibility',
+                  'المظهر وإمكانية الوصول',
+                ),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<AccentChoice>(
+                initialValue: controller.accent,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: label(
+                    context,
+                    "Couleur d’accent",
+                    'Accent colour',
+                    'اللون المميز',
+                  ),
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: AccentChoice.blue,
+                    child: Text(label(context, 'Bleu', 'Blue', 'أزرق')),
+                  ),
+                  DropdownMenuItem(
+                    value: AccentChoice.violet,
+                    child: Text(label(context, 'Violet', 'Purple', 'بنفسجي')),
+                  ),
+                  DropdownMenuItem(
+                    value: AccentChoice.teal,
+                    child: Text(label(context, 'Turquoise', 'Teal', 'فيروزي')),
+                  ),
+                ],
+                onChanged: (accent) {
+                  if (accent != null) {
+                    _save(context, controller.setAccent(accent));
+                  }
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<AppFontSize>(
+                initialValue: controller.fontSize,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: label(
+                    context,
+                    'Taille du texte',
+                    'Text size',
+                    'حجم النص',
+                  ),
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: AppFontSize.system,
+                    child: Text(label(context, 'Système', 'System', 'النظام')),
+                  ),
+                  DropdownMenuItem(
+                    value: AppFontSize.large,
+                    child: Text(label(context, 'Grande', 'Large', 'كبير')),
+                  ),
+                  DropdownMenuItem(
+                    value: AppFontSize.extraLarge,
+                    child: Text(
+                      label(context, 'Très grande', 'Extra large', 'كبير جداً'),
+                    ),
+                  ),
+                ],
+                onChanged: (size) {
+                  if (size != null) {
+                    _save(context, controller.setFontSize(size));
+                  }
+                },
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  label(
+                    context,
+                    'Contraste renforcé',
+                    'High contrast',
+                    'تباين عالٍ',
+                  ),
+                ),
+                value: controller.highContrast,
+                onChanged: (value) =>
+                    _save(context, controller.setHighContrast(value)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _PreferencesCard extends StatelessWidget {
   const _PreferencesCard({
     required this.preferences,
@@ -551,26 +767,40 @@ class _DetailLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 150,
-          child: Text(
-            label,
-            style: TextStyle(color: context.semanticColors.textMuted),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: TextStyle(
-              color: context.semanticColors.textPrimary,
-              fontWeight: FontWeight.w600,
+    final colors = context.semanticColors;
+    final type = Theme.of(context).textTheme;
+    final caption = Text(
+      label,
+      style: type.bodyMedium?.copyWith(color: colors.textMuted),
+    );
+    final content = Text(
+      value,
+      style: type.bodyMedium?.copyWith(
+        color: colors.textPrimary,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 255 ||
+            MediaQuery.textScalerOf(context).scale(14) > 18) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [caption, const SizedBox(height: 2), content],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: (constraints.maxWidth * .40).clamp(105, 150).toDouble(),
+              child: caption,
             ),
-          ),
-        ),
-      ],
+            const SizedBox(width: 8),
+            Expanded(child: content),
+          ],
+        );
+      },
     );
   }
 }
@@ -659,7 +889,7 @@ class _ProfileFormDialogState extends State<_ProfileFormDialog> {
       setState(() {
         _isSubmitting = false;
         _errorMessage =
-            widget.errorMessage() ?? 'Impossible d’enregistrer le profil.';
+            widget.errorMessage() ?? context.l10n.settingsSaveProfileError;
       });
     }
   }
@@ -847,8 +1077,7 @@ class _PreferencesFormDialogState extends State<_PreferencesFormDialog> {
       setState(() {
         _isSubmitting = false;
         _errorMessage =
-            widget.errorMessage() ??
-            'Impossible d’enregistrer les préférences.';
+            widget.errorMessage() ?? context.l10n.settingsSavePreferencesError;
       });
     }
   }

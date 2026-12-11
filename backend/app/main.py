@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.auth import router as auth_router
+from app.api.chat import router as chat_router
 from app.api.ai import router as ai_router
 from app.api.assessments import router as assessments_router
 from app.api.dashboard import router as dashboard_router
@@ -89,6 +90,7 @@ app.mount(
 
 app.include_router(modules_router)
 app.include_router(auth_router)
+app.include_router(chat_router)
 app.include_router(preferences_router)
 app.include_router(profile_router)
 app.include_router(assessments_router)

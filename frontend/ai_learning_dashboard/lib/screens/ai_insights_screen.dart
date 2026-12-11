@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../controllers/ai_insights_controller.dart';
 import '../l10n/l10n.dart';
@@ -8,6 +9,7 @@ import '../models/module_models.dart';
 import '../services/ai_insights_repository.dart';
 import '../services/modules_repository.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_loading_skeleton.dart';
 import '../widgets/app_bottom_nav.dart';
 
 class AiInsightsScreen extends StatefulWidget {
@@ -103,9 +105,7 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
 
   Widget _buildBody(BuildContext context) {
     if (_controller.isLoading && _controller.snapshot == null) {
-      return Center(
-        child: CircularProgressIndicator(color: context.semanticColors.blue),
-      );
+      return AppLoadingSkeleton(label: context.l10n.commonLoading);
     }
 
     if (_controller.errorMessage != null && _controller.snapshot == null) {
@@ -327,7 +327,7 @@ class _ModelStatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return _SectionCard(
       title: context.l10n.aiModelStatusTitle,
-      subtitle: 'GET /ai/status',
+      subtitle: context.l10n.aiServerResultsSubtitle,
       icon: Icons.fact_check_outlined,
       child: Column(
         children: [
@@ -350,6 +350,7 @@ class _ModelStatusRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final available = model.trained && model.available;
+    final sharedOulad = _usesOulad(model.metrics);
     final title = available
         ? context.l10n.aiTrainedAvailable
         : model.trained
@@ -364,15 +365,16 @@ class _ModelStatusRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        Wrap(
+          spacing: 10,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-              child: Text(
-                model.modelName,
-                style: TextStyle(
-                  color: context.semanticColors.navy,
-                  fontWeight: FontWeight.w800,
-                ),
+            Text(
+              model.modelName,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: context.semanticColors.navy,
+                fontWeight: FontWeight.w800,
               ),
             ),
             _StatusPill(label: title, color: color),
@@ -400,7 +402,9 @@ class _ModelStatusRow extends StatelessWidget {
         if (model.methodology != null && model.methodology!.isNotEmpty)
           _MetadataLine(
             label: context.l10n.aiMethodology,
-            value: model.methodology!,
+            value: sharedOulad
+                ? context.l10n.aiOuladExternalLimit
+                : model.methodology!,
           ),
         if (model.metrics.isNotEmpty) ...[
           const SizedBox(height: 7),
@@ -425,7 +429,7 @@ class _DecisionTreeCard extends StatelessWidget {
     return _SectionCard(
       title: sharedOulad ? result.modelName : 'Decision Tree',
       subtitle: sharedOulad
-          ? result.dataSource
+          ? context.l10n.aiOuladTreeSubtitle
           : context.l10n.aiDecisionTreeSubtitle,
       icon: Icons.account_tree_outlined,
       child: Column(
@@ -455,11 +459,15 @@ class _DecisionTreeCard extends StatelessWidget {
           else if (result.classifications.isEmpty)
             _UnavailableNotice(
               title: context.l10n.aiInsufficientData,
-              message: result.explanation,
+              message: sharedOulad
+                  ? context.l10n.aiOuladTreeNeedGrades
+                  : result.explanation,
             )
           else ...[
             Text(
-              result.explanation,
+              sharedOulad
+                  ? context.l10n.aiOuladTreeExplanation
+                  : result.explanation,
               style: TextStyle(
                 color: context.semanticColors.textSecondary,
                 fontSize: 12,
@@ -470,7 +478,7 @@ class _DecisionTreeCard extends StatelessWidget {
             for (final classification in result.classifications)
               _ClassificationTile(
                 classification: classification,
-                showPriority: !sharedOulad,
+                sharedOulad: sharedOulad,
               ),
           ],
           if (result.featureImportances.isNotEmpty) ...[
@@ -485,8 +493,12 @@ class _DecisionTreeCard extends StatelessWidget {
           ],
           if (result.limitations.isNotEmpty) ...[
             const SizedBox(height: 12),
-            for (final limitation in result.limitations)
-              _BulletText(text: limitation),
+            if (sharedOulad) ...[
+              _BulletText(text: context.l10n.aiOuladExternalLimit),
+              _BulletText(text: context.l10n.aiOuladFalseAlerts),
+            ] else
+              for (final limitation in result.limitations)
+                _BulletText(text: limitation),
           ],
           const SizedBox(height: 8),
           _MetricsList(metrics: result.metrics),
@@ -499,14 +511,15 @@ class _DecisionTreeCard extends StatelessWidget {
 class _ClassificationTile extends StatelessWidget {
   const _ClassificationTile({
     required this.classification,
-    required this.showPriority,
+    required this.sharedOulad,
   });
 
   final ModuleClassificationModel classification;
-  final bool showPriority;
+  final bool sharedOulad;
 
   @override
   Widget build(BuildContext context) {
+    final reviewSuggested = classification.predictedPriority == 'HIGH';
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 8),
@@ -529,16 +542,27 @@ class _ClassificationTile extends StatelessWidget {
                   ),
                 ),
               ),
-              if (showPriority)
-                _StatusPill(
-                  label: classification.predictedPriority,
-                  color: context.semanticColors.blue,
-                ),
+              _StatusPill(
+                label: sharedOulad
+                    ? (reviewSuggested
+                          ? context.l10n.aiOuladReviewSuggested
+                          : context.l10n.aiOuladNoSignal)
+                    : classification.predictedPriority,
+                color: sharedOulad
+                    ? (reviewSuggested
+                          ? context.semanticColors.warning
+                          : context.semanticColors.textMuted)
+                    : context.semanticColors.blue,
+              ),
             ],
           ),
           const SizedBox(height: 6),
           Text(
-            classification.explanation,
+            sharedOulad
+                ? (reviewSuggested
+                      ? context.l10n.aiOuladReviewHint
+                      : context.l10n.aiOuladNoSignalHint)
+                : classification.explanation,
             style: TextStyle(
               color: context.semanticColors.textSecondary,
               fontSize: 12,
@@ -580,7 +604,9 @@ class _RegressionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return _SectionCard(
       title: 'Linear Regression',
-      subtitle: context.l10n.aiRegressionSubtitle,
+      subtitle: _usesOulad(status.metrics)
+          ? context.l10n.aiOuladRegressionNotice
+          : context.l10n.aiRegressionSubtitle,
       icon: Icons.show_chart_rounded,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -596,7 +622,9 @@ class _RegressionCard extends StatelessWidget {
           if (status.methodology != null)
             _MetadataLine(
               label: context.l10n.aiMethodology,
-              value: status.methodology!,
+              value: _usesOulad(status.metrics)
+                  ? context.l10n.aiOuladExternalLimit
+                  : status.methodology!,
             ),
           if (status.lastTrainedAt != null)
             _MetadataLine(
@@ -734,6 +762,12 @@ class _PredictionResult extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            context.l10n.aiRegressionSubtitle,
+            style: Theme.of(context).textTheme.labelLarge
+                ?.copyWith(color: context.semanticColors.textSecondary),
+          ),
+          const SizedBox(height: 4),
           Text(
             '${_formatNumber(prediction.predictedScore!)} / 20',
             style: TextStyle(
@@ -1264,7 +1298,7 @@ class _MetricsList extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
-              '${entry.key}: ${_formatNumber(entry.value)}',
+              _metricText(context, entry),
               style: TextStyle(
                 color: context.semanticColors.violet,
                 fontSize: 11,
@@ -1276,6 +1310,49 @@ class _MetricsList extends StatelessWidget {
     );
   }
 }
+
+String _metricText(BuildContext context, MapEntry<String, double> metric) {
+  final labels = context.l10n;
+  final locale = Localizations.localeOf(context).toString();
+  final key = metric.key;
+  final label = switch (key) {
+    'oulad_held_out_students_mae' => labels.aiMetricOuladMae,
+    'oulad_held_out_students_last_grade_mae' => labels.aiMetricOuladBaselineMae,
+    'chronological_validation_mae' || 'mae' => labels.aiMetricMae,
+    'chronological_validation_rmse' || 'rmse' => labels.aiMetricRmse,
+    'oulad_balanced_accuracy' => labels.aiMetricOuladBalanced,
+    'oulad_precision_fail' => labels.aiMetricOuladPrecision,
+    'oulad_recall_fail' => labels.aiMetricOuladRecall,
+    'oulad_balanced_accuracy_baseline' => labels.aiMetricBaselineBalanced,
+    'oulad_precision_fail_baseline' => labels.aiMetricBaselinePrecision,
+    'oulad_recall_fail_baseline' => labels.aiMetricBaselineRecall,
+    'training_rule_label_agreement' => labels.aiMetricRuleAgreement,
+    'accuracy' => labels.aiMetricAccuracy,
+    'silhouette_score' => labels.aiMetricSilhouette,
+    'inertia' => labels.aiMetricInertia,
+    _ => key.replaceAll('_', ' '),
+  };
+  final decimal = NumberFormat('0.00', locale).format(metric.value);
+  final String value;
+  if (key.endsWith('mae') || key.endsWith('rmse')) {
+    value = labels.aiMetricPointsOutOf20(decimal);
+  } else if (key == 'accuracy' ||
+      key == 'training_rule_label_agreement' ||
+      key.startsWith('oulad_balanced_accuracy') ||
+      key.startsWith('oulad_precision_fail') ||
+      key.startsWith('oulad_recall_fail')) {
+    value = NumberFormat.decimalPercentPattern(
+      locale: locale,
+      decimalDigits: 1,
+    ).format(metric.value);
+  } else {
+    value = decimal;
+  }
+  return '$label: $value';
+}
+
+bool _usesOulad(Map<String, double> metrics) =>
+    metrics.keys.any((key) => key.startsWith('oulad_'));
 
 class _MetadataLine extends StatelessWidget {
   const _MetadataLine({required this.label, required this.value});
@@ -1303,7 +1380,7 @@ class _MetadataLine extends StatelessWidget {
           Flexible(
             child: Text(
               value,
-              textAlign: TextAlign.right,
+              textAlign: TextAlign.end,
               style: TextStyle(
                 color: context.semanticColors.navy,
                 fontSize: 12,

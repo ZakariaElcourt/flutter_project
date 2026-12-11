@@ -15,6 +15,37 @@ import 'package:http/testing.dart';
 import 'support/modules_test_fixtures.dart';
 
 void main() {
+  testWidgets('orders real modules by average at 360px with larger text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 820);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final repository = MemoryModulesRepository(
+      modules: [
+        testModule(id: '1', name: 'Algorithmique').copyWith(average: 8),
+        testModule(id: '2', name: 'Bases de données').copyWith(average: 18),
+      ],
+    );
+    await tester.pumpWidget(_app(repository));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('module-sort')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Meilleure moyenne'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(find.text('Bases de données')).dy,
+      lessThan(tester.getTopLeft(find.text('Algorithmique')).dy),
+    );
+    expect(repository.fetchCount, 1);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('shows both cascade counts before confirmation', (tester) async {
     final module = testModule().copyWith(
       assessmentsCount: 3,

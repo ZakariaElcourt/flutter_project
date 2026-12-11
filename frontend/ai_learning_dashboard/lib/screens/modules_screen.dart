@@ -38,6 +38,24 @@ class ModulesScreen extends StatefulWidget {
 }
 
 class _ModulesScreenState extends State<ModulesScreen> {
+  _ModuleSort _sort = _ModuleSort.defaultOrder;
+
+  List<AcademicModule> get _sortedModules {
+    final modules = [..._controller.filteredModules];
+    if (_sort == _ModuleSort.defaultOrder) return modules;
+    modules.sort((a, b) {
+      final order = switch (_sort) {
+        _ModuleSort.defaultOrder || _ModuleSort.name => 0,
+        _ModuleSort.average => (b.average ?? -1).compareTo(a.average ?? -1),
+        _ModuleSort.coefficient => b.coefficient.compareTo(a.coefficient),
+      };
+      return order != 0
+          ? order
+          : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    return modules;
+  }
+
   late final ModulesController _controller;
   late final bool _ownsController;
   late final TextEditingController _searchController;
@@ -256,7 +274,9 @@ class _ModulesScreenState extends State<ModulesScreen> {
                 final horizontalPadding = constraints.maxWidth >= 700
                     ? 28.0
                     : 18.0;
-                final isWide = constraints.maxWidth >= 680;
+                final isWide =
+                    constraints.maxWidth >= 720 &&
+                    MediaQuery.textScalerOf(context).scale(16) < 24;
 
                 return Center(
                   child: ConstrainedBox(
@@ -279,14 +299,28 @@ class _ModulesScreenState extends State<ModulesScreen> {
                                 onAddModule: () => _openModuleForm(),
                               ),
                               const SizedBox(height: 14),
-                              _ModuleSearchBar(
-                                controller: _searchController,
-                                query: _controller.searchQuery,
-                                onChanged: _controller.updateSearchQuery,
-                                onClear: () {
-                                  _searchController.clear();
-                                  _controller.updateSearchQuery('');
-                                },
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _ModuleSearchBar(
+                                      controller: _searchController,
+                                      query: _controller.searchQuery,
+                                      onChanged: _controller.updateSearchQuery,
+                                      onClear: () {
+                                        _searchController.clear();
+                                        _controller.updateSearchQuery('');
+                                      },
+                                    ),
+                                  ),
+                                  if (_controller.allModules.isNotEmpty) ...[
+                                    const SizedBox(width: 8),
+                                    _ModuleSortMenu(
+                                      value: _sort,
+                                      onChanged: (sort) =>
+                                          setState(() => _sort = sort),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ],
                           ),
@@ -306,7 +340,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
                               onRefresh: _controller.loadModules,
                             ),
                             ModulesStatus.loaded => _ModulesListView(
-                              modules: _controller.filteredModules,
+                              modules: _sortedModules,
                               searchQuery: _controller.searchQuery,
                               horizontalPadding: horizontalPadding,
                               isWide: isWide,
@@ -356,42 +390,36 @@ class _ModulesHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Text(
-                context.l10n.modulesTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: context.semanticColors.navy,
-                  letterSpacing: -0.4,
-                ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final largeText = MediaQuery.textScalerOf(context).scale(16) > 19;
+            final title = Text(
+              context.l10n.modulesTitle,
+              style: textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: context.semanticColors.navy,
+                letterSpacing: -0.4,
               ),
-            ),
-            const SizedBox(width: 10),
-            FilledButton.icon(
+            );
+            final action = FilledButton.icon(
               onPressed: onAddModule,
-              style: FilledButton.styleFrom(
-                backgroundColor: context.semanticColors.navy,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
               icon: const Icon(Icons.add_rounded, size: 19),
-              label: Text(
-                context.l10n.modulesAdd,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
+              label: Text(context.l10n.modulesAdd),
+            );
+            if (largeText || constraints.maxWidth < 305) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [title, const SizedBox(height: 8), action],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: title),
+                const SizedBox(width: 10),
+                action,
+              ],
+            );
+          },
         ),
         const SizedBox(height: 4),
         Text(
@@ -400,6 +428,68 @@ class _ModulesHeader extends StatelessWidget {
             color: context.semanticColors.textMuted,
           ),
         ),
+      ],
+    );
+  }
+}
+
+enum _ModuleSort { defaultOrder, name, average, coefficient }
+
+class _ModuleSortMenu extends StatelessWidget {
+  const _ModuleSortMenu({required this.value, required this.onChanged});
+
+  final _ModuleSort value;
+  final ValueChanged<_ModuleSort> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final (
+      label,
+      initial,
+      name,
+      score,
+      coefficient,
+    ) = switch (Localizations.localeOf(context).languageCode) {
+      'fr' => (
+        'Trier les modules',
+        'Ordre initial',
+        'Nom (A–Z)',
+        'Meilleure moyenne',
+        'Coefficient décroissant',
+      ),
+      'ar' => (
+        'فرز الوحدات',
+        'الترتيب الأصلي',
+        'الاسم',
+        'أعلى معدل',
+        'المعامل تنازليًا',
+      ),
+      _ => (
+        'Sort modules',
+        'Original order',
+        'Name (A–Z)',
+        'Highest average',
+        'Highest coefficient',
+      ),
+    };
+    return PopupMenuButton<_ModuleSort>(
+      key: const ValueKey('module-sort'),
+      tooltip: label,
+      initialValue: value,
+      onSelected: onChanged,
+      icon: const Icon(Icons.sort_rounded),
+      itemBuilder: (context) => [
+        for (final (sort, title) in [
+          (_ModuleSort.defaultOrder, initial),
+          (_ModuleSort.name, name),
+          (_ModuleSort.average, score),
+          (_ModuleSort.coefficient, coefficient),
+        ])
+          CheckedPopupMenuItem(
+            value: sort,
+            checked: value == sort,
+            child: Text(title),
+          ),
       ],
     );
   }
@@ -550,7 +640,7 @@ class _ModulesListView extends StatelessWidget {
                     horizontalPadding,
                     6,
                     horizontalPadding,
-                    28,
+                    86,
                   ),
                   child: Wrap(
                     spacing: 14,
@@ -576,7 +666,7 @@ class _ModulesListView extends StatelessWidget {
                 horizontalPadding,
                 6,
                 horizontalPadding,
-                28,
+                86,
               ),
               itemCount: modules.length,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
@@ -619,11 +709,16 @@ class _ModulesLoadingView extends StatelessWidget {
                     ),
                   ),
                   SizedBox(width: 10),
-                  Text(
-                    context.l10n.modulesLoading,
-                    style: TextStyle(
-                      color: context.semanticColors.textMuted,
-                      fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        context.l10n.modulesLoading,
+                        style: TextStyle(
+                          color: context.semanticColors.textMuted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
                 ],
