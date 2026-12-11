@@ -1,0 +1,185 @@
+import 'dart:convert';
+
+import 'package:ai_learning_dashboard/controllers/auth_controller.dart';
+import 'package:ai_learning_dashboard/core/network/api_client.dart';
+import 'package:ai_learning_dashboard/data/services/auth_service.dart';
+import 'package:ai_learning_dashboard/services/token_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+class _InMemoryTokenStorage implements TokenStorage {
+  String? token;
+
+  @override
+  Future<String?> readToken() async => token;
+
+  @override
+  Future<void> writeToken(String value) async {
+    token = value;
+  }
+
+  @override
+  Future<void> deleteToken() async {
+    token = null;
+  }
+}
+
+Map<String, Object?> _userJson({String email = 'student@example.com'}) => {
+  'id': 1,
+  'email': email,
+  'is_active': true,
+  'created_at': '2026-01-01T00:00:00',
+  'updated_at': '2026-01-01T00:00:00',
+};
+
+Map<String, Object?> _tokenJson({String token = 'jwt-token-123'}) => {
+  'access_token': token,
+  'token_type': 'bearer',
+  'expires_in': 1800,
+  'user': _userJson(),
+};
+
+void main() {
+  test('startup without token sets unauthenticated', () async {
+    final storage = _InMemoryTokenStorage();
+    final apiClient = ApiClient(
+      baseUrl: 'http://127.0.0.1:8000',
+      client: MockClient((_) async => http.Response('{}', 500)),
+    );
+    final controller = AuthController(
+      authService: AuthService(apiClient),
+      tokenStorage: storage,
+      apiClient: apiClient,
+    );
+
+    await controller.initialize();
+
+    expect(controller.status, AuthStatus.unauthenticated);
+    expect(controller.user, isNull);
+    expect(apiClient.authToken, isNull);
+  });
+
+  test(
+    'startup with valid token authenticates and sends Bearer header',
+    () async {
+      final storage = _InMemoryTokenStorage()..token = 'valid-jwt';
+      String? receivedAuthHeader;
+      final apiClient = ApiClient(
+        baseUrl: 'http://127.0.0.1:8000',
+        client: MockClient((request) async {
+          receivedAuthHeader = request.headers['Authorization'];
+          return http.Response(jsonEncode(_userJson()), 200);
+        }),
+      );
+      final controller = AuthController(
+        authService: AuthService(apiClient),
+        tokenStorage: storage,
+        apiClient: apiClient,
+      );
+
+      await controller.initialize();
+
+      expect(controller.status, AuthStatus.authenticated);
+      expect(controller.user?.email, 'student@example.com');
+      expect(receivedAuthHeader, 'Bearer valid-jwt');
+    },
+  );
+
+  test(
+    'startup with invalid token (401) deletes token and sets unauthenticated',
+    () async {
+      final storage = _InMemoryTokenStorage()..token = 'expired-jwt';
+      final apiClient = ApiClient(
+        baseUrl: 'http://127.0.0.1:8000',
+        client: MockClient(
+          (_) async => http.Response('{"detail":"Invalid"}', 401),
+        ),
+      );
+      final controller = AuthController(
+        authService: AuthService(apiClient),
+        tokenStorage: storage,
+        apiClient: apiClient,
+      );
+
+      await controller.initialize();
+
+      expect(controller.status, AuthStatus.unauthenticated);
+      expect(storage.token, isNull);
+      expect(apiClient.authToken, isNull);
+    },
+  );
+
+  test('login, business request Bearer header, and logout', () async {
+    final storage = _InMemoryTokenStorage();
+    String? businessAuthHeader;
+    final apiClient = ApiClient(
+      baseUrl: 'http://127.0.0.1:8000',
+      client: MockClient((request) async {
+        if (request.url.path == '/auth/login') {
+          return http.Response(jsonEncode(_tokenJson(token: 'login-jwt')), 200);
+        }
+        if (request.url.path == '/modules/') {
+          businessAuthHeader = request.headers['Authorization'];
+          return http.Response('[]', 200);
+        }
+        return http.Response('{}', 404);
+      }),
+    );
+    final controller = AuthController(
+      authService: AuthService(apiClient),
+      tokenStorage: storage,
+      apiClient: apiClient,
+    );
+
+    final ok = await controller.login(
+      email: 'student@example.com',
+      password: 'password1234',
+    );
+    expect(ok, isTrue);
+    expect(controller.status, AuthStatus.authenticated);
+    expect(storage.token, 'login-jwt');
+
+    await apiClient.get('/modules/');
+    expect(businessAuthHeader, 'Bearer login-jwt');
+
+    await controller.logout();
+    expect(controller.status, AuthStatus.unauthenticated);
+    expect(storage.token, isNull);
+    expect(apiClient.authToken, isNull);
+  });
+
+  test(
+    'register sends full_name, does not auto-login, and keeps unauthenticated',
+    () async {
+      final storage = _InMemoryTokenStorage();
+      Map<String, Object?>? sentBody;
+      final apiClient = ApiClient(
+        baseUrl: 'http://127.0.0.1:8000',
+        client: MockClient((request) async {
+          expect(request.url.path, '/auth/register');
+          sentBody = jsonDecode(request.body) as Map<String, Object?>;
+          return http.Response(jsonEncode(_tokenJson(token: 'reg-jwt')), 201);
+        }),
+      );
+      final controller = AuthController(
+        authService: AuthService(apiClient),
+        tokenStorage: storage,
+        apiClient: apiClient,
+      );
+
+      final ok = await controller.register(
+        fullName: 'Zakaria Test',
+        email: 'student@gmail.com',
+        password: 'password123456',
+      );
+
+      expect(ok, isTrue);
+      expect(sentBody?['full_name'], 'Zakaria Test');
+      expect(sentBody?['email'], 'student@gmail.com');
+      expect(controller.status, AuthStatus.unauthenticated);
+      expect(storage.token, isNull);
+      expect(apiClient.authToken, isNull);
+    },
+  );
+}

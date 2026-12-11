@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+
+import '../l10n/l10n.dart';
+import '../services/study_reminder_service.dart';
+
+class StudyRemindersScreen extends StatefulWidget {
+  const StudyRemindersScreen({super.key, required this.notificationsEnabled});
+
+  final bool notificationsEnabled;
+
+  @override
+  State<StudyRemindersScreen> createState() => _StudyRemindersScreenState();
+}
+
+class _StudyRemindersScreenState extends State<StudyRemindersScreen> {
+  final _service = StudyReminderService.instance;
+  late Future<List<StudyReminder>> _reminders;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _reminders = _service.pending();
+  }
+
+  Future<void> _add() async {
+    final labels = context.l10n;
+    final today = DateUtils.dateOnly(DateTime.now());
+    setState(() => _busy = true);
+    try {
+      final day = await showDatePicker(
+        context: context,
+        firstDate: today,
+        lastDate: DateTime(today.year + 1, today.month, today.day),
+        initialDate: today,
+      );
+      if (day == null || !mounted) return;
+      final time = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay.fromDateTime(
+          DateTime.now().add(const Duration(hours: 1)),
+        ),
+      );
+      if (time == null || !mounted) return;
+      final dateTime = DateTime(
+        day.year,
+        day.month,
+        day.day,
+        time.hour,
+        time.minute,
+      );
+      final result = await _service.schedule(
+        date: dateTime,
+        title: labels.remindersTitle,
+        body: labels.remindersNotification,
+      );
+      if (!mounted) return;
+      switch (result) {
+        case ReminderResult.scheduled:
+          setState(() => _reminders = _service.pending());
+        case ReminderResult.permissionDenied:
+          _message(labels.remindersPermission);
+        case ReminderResult.datePassed:
+          _message(labels.remindersFutureDate);
+        case ReminderResult.cancelled:
+          break;
+      }
+    } catch (_) {
+      if (mounted) _message(labels.remindersError);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _cancel(int id) async {
+    setState(() => _busy = true);
+    try {
+      await _service.cancel(id);
+      if (mounted) setState(() => _reminders = _service.pending());
+    } catch (_) {
+      if (mounted) _message(context.l10n.remindersError);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _message(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = context.l10n;
+    final dates = MaterialLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(labels.remindersTitle)),
+      body: FutureBuilder<List<StudyReminder>>(
+        future: _reminders,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(
+              child: TextButton(
+                onPressed: () =>
+                    setState(() => _reminders = _service.pending()),
+                child: Text(labels.commonRetry),
+              ),
+            );
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final entries = snapshot.data!;
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (!widget.notificationsEnabled)
+                Text(labels.remindersDisabled)
+              else if (entries.isEmpty)
+                Text(labels.remindersEmpty),
+              for (final entry in entries)
+                ListTile(
+                  leading: const Icon(Icons.notifications_outlined),
+                  title: Text(
+                    labels.dateRangeReminder(
+                      dates.formatMediumDate(entry.date),
+                      dates.formatTimeOfDay(TimeOfDay.fromDateTime(entry.date)),
+                    ),
+                  ),
+                  trailing: IconButton(
+                    tooltip: labels.remindersCancel,
+                    onPressed: _busy ? null : () => _cancel(entry.id),
+                    icon: const Icon(Icons.notifications_off_outlined),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'study-reminders-fab',
+        onPressed: _busy || !widget.notificationsEnabled ? null : _add,
+        icon: const Icon(Icons.add_alarm),
+        label: Text(labels.remindersAdd),
+      ),
+    );
+  }
+}
