@@ -10,7 +10,9 @@
 // isolation entre comptes et préférences persistées.
 import 'package:ai_learning_dashboard/main.dart' as app;
 import 'package:ai_learning_dashboard/models/api/module_model.dart';
+import 'package:ai_learning_dashboard/screens/login_screen.dart';
 import 'package:ai_learning_dashboard/screens/module_details_screen.dart';
+import 'package:ai_learning_dashboard/screens/register_screen.dart';
 import 'package:ai_learning_dashboard/services/token_storage.dart';
 import 'package:ai_learning_dashboard/widgets/module_card.dart';
 import 'package:flutter/material.dart';
@@ -110,7 +112,11 @@ Future<void> _register(
 }) async {
   await _tap(tester, find.text('Créer un compte'));
   await _waitFor(tester, find.text('Nom complet'));
-  final fields = find.byType(TextFormField);
+  await tester.pumpAndSettle();
+  final fields = find.descendant(
+    of: find.byType(RegisterScreen),
+    matching: find.byType(TextFormField),
+  );
   await tester.enterText(fields.at(0), name);
   await tester.enterText(fields.at(1), email);
   await tester.enterText(fields.at(2), _password);
@@ -123,7 +129,11 @@ Future<void> _register(
 Future<void> _login(WidgetTester tester, {required String email}) async {
   final submit = find.widgetWithText(FilledButton, 'Se connecter');
   await _waitFor(tester, submit);
-  final fields = find.byType(TextFormField);
+  await tester.pumpAndSettle();
+  final fields = find.descendant(
+    of: find.byType(LoginScreen),
+    matching: find.byType(TextFormField),
+  );
   await tester.enterText(fields.at(0), email);
   await tester.enterText(fields.at(1), _password);
   FocusManager.instance.primaryFocus?.unfocus();
