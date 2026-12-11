@@ -416,7 +416,7 @@ void main() {
       await _tap(tester, find.byType(DropdownButtonFormField<String>).first);
       await _tap(tester, find.text('Sombre').last);
       await _tap(tester, find.byType(DropdownButtonFormField<String>).last);
-      await _tap(tester, find.text('Anglais').last);
+      await _tap(tester, find.text('English'));
       await _tap(tester, find.text('Enregistrer'));
       await _waitFor(tester, find.text('Profile & Settings'));
       await _waitFor(tester, find.text('Dark'));
