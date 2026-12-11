@@ -57,7 +57,7 @@ class _StudyRemindersScreenState extends State<StudyRemindersScreen> {
       if (!mounted) return;
       switch (result) {
         case ReminderResult.scheduled:
-          setState(() => _reminders = _service.pending());
+          _refreshReminders();
         case ReminderResult.permissionDenied:
           _message(labels.remindersPermission);
         case ReminderResult.datePassed:
@@ -76,12 +76,19 @@ class _StudyRemindersScreenState extends State<StudyRemindersScreen> {
     setState(() => _busy = true);
     try {
       await _service.cancel(id);
-      if (mounted) setState(() => _reminders = _service.pending());
+      if (mounted) _refreshReminders();
     } catch (_) {
       if (mounted) _message(context.l10n.remindersError);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _refreshReminders() {
+    final reminders = _service.pending();
+    setState(() {
+      _reminders = reminders;
+    });
   }
 
   void _message(String message) {
@@ -101,8 +108,7 @@ class _StudyRemindersScreenState extends State<StudyRemindersScreen> {
           if (snapshot.hasError) {
             return Center(
               child: TextButton(
-                onPressed: () =>
-                    setState(() => _reminders = _service.pending()),
+                onPressed: _refreshReminders,
                 child: Text(labels.commonRetry),
               ),
             );
