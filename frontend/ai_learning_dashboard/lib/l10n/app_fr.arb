@@ -1,0 +1,733 @@
+{
+  "@@locale": "fr",
+  "appTitle": "AI Learning Dashboard",
+  "navHome": "Accueil",
+  "navModules": "Modules",
+  "navSessions": "Séances",
+  "navStatistics": "Statistiques",
+  "navAi": "IA",
+  "navProfile": "Profil",
+  "commonRetry": "Réessayer",
+  "commonCancel": "Annuler",
+  "commonSave": "Enregistrer",
+  "commonDelete": "Supprimer",
+  "commonEdit": "Modifier",
+  "commonAdd": "Ajouter",
+  "commonClose": "Fermer",
+  "commonAll": "Tous",
+  "commonLoading": "Chargement...",
+  "commonUnexpectedError": "Une erreur inattendue est survenue.",
+  "commonLogout": "Déconnexion",
+  "authLoginTitle": "Connexion",
+  "authLoginSubtitle": "Accédez à votre tableau de bord d’apprentissage.",
+  "authRegisterTitle": "Créer un compte",
+  "authFullNameLabel": "Nom complet",
+  "authEmailLabel": "Adresse Gmail",
+  "authLoginEmailLabel": "Adresse email",
+  "authPasswordLabel": "Mot de passe",
+  "authPasswordMinLabel": "Mot de passe (12 caractères min.)",
+  "authSignInButton": "Se connecter",
+  "authSignUpButton": "S’inscrire",
+  "authNoAccountButton": "Créer un compte",
+  "authAccountCreated": "Compte créé avec succès. Connectez-vous pour continuer.",
+  "authSessionVerifyError": "Impossible de vérifier la session.",
+  "authFullNameRequired": "Veuillez saisir votre nom complet.",
+  "authEmailInvalid": "Veuillez saisir une adresse e-mail valide.",
+  "authPasswordRequired": "Veuillez saisir votre mot de passe.",
+  "authPasswordTooShort": "Le mot de passe doit contenir au moins 12 caractères.",
+  "authPasswordTooLong": "Le mot de passe ne doit pas dépasser 128 caractères.",
+  "dashboardTitle": "Tableau de bord",
+  "dashboardGreeting": "Suivi académique",
+  "dashboardOverallAverage": "Moyenne générale",
+  "dashboardModulesCount": "Modules",
+  "dashboardAssessmentsCount": "Évaluations",
+  "dashboardStudyTime": "Temps d’étude",
+  "dashboardRecentAssessments": "Évaluations récentes",
+  "dashboardModulesOverview": "Aperçu des modules",
+  "dashboardAddAssessment": "Nouvelle évaluation",
+  "dashboardAssessmentAdded": "Évaluation ajoutée au tableau de bord.",
+  "dashboardNoModulesFirst": "Ajoutez d’abord un module depuis l’onglet Modules.",
+  "dashboardEmptyTitle": "Aucune donnée pour le moment",
+  "dashboardEmptySubtitle": "Ajoutez un module et une première évaluation pour démarrer votre suivi.",
+  "modulesTitle": "Mes modules",
+  "modulesSearchHint": "Nom ou code du module",
+  "modulesAdd": "Ajouter un module",
+  "modulesEdit": "Modifier le module",
+  "modulesDeleteConfirmTitle": "Supprimer ce module ?",
+  "modulesDeleteConfirmBody": "Le module « {name} » et ses données associées seront supprimés.",
+  "@modulesDeleteConfirmBody": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "modulesEmptyTitle": "Aucun module enregistré",
+  "modulesEmptySubtitle": "Créez votre premier module pour organiser vos évaluations et révisions.",
+  "modulesDetails": "Consulter les détails",
+  "modulesOptions": "Options du module",
+  "modulesCurrentAverage": "Moyenne actuelle",
+  "modulesAssessmentCount": "{count, plural, =0{0 évaluation} =1{1 évaluation} other{{count} évaluations}}",
+  "@modulesAssessmentCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "modulesEvolution": "Évolution : {delta}",
+  "@modulesEvolution": {
+    "placeholders": {
+      "delta": {"type": "String"}
+    }
+  },
+  "modulesTarget": "Objectif {score}/20",
+  "@modulesTarget": {
+    "placeholders": {
+      "score": {"type": "String"}
+    }
+  },
+  "modulesCoeff": "Coeff. {coeff}",
+  "@modulesCoeff": {
+    "placeholders": {
+      "coeff": {"type": "String"}
+    }
+  },
+  "sessionsTitle": "Séances de révision",
+  "sessionsAdd": "Nouvelle séance",
+  "sessionsEdit": "Modifier la séance",
+  "sessionsAdded": "Séance ajoutée.",
+  "sessionsUpdated": "Séance modifiée.",
+  "sessionsDeleted": "Séance supprimée.",
+  "sessionsDeleteConfirmTitle": "Supprimer cette séance ?",
+  "sessionsDeleteConfirmBody": "« {title} » sera supprimée.",
+  "@sessionsDeleteConfirmBody": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "sessionsNeedModuleFirst": "Ajoutez d’abord un module avant de créer une séance.",
+  "sessionsEmptyTitle": "Aucune séance enregistrée",
+  "sessionsEmptySubtitle": "Planifiez ou enregistrez vos séances de travail pour suivre votre temps de révision.",
+  "statisticsTitle": "Mes statistiques",
+  "statisticsPeriod7d": "7 jours",
+  "statisticsPeriod30d": "30 jours",
+  "statisticsPeriod3m": "3 mois",
+  "statisticsPeriodAll": "Tout",
+  "statisticsNoResponse": "Aucune réponse reçue du serveur.",
+  "statisticsEmpty": "Aucune statistique disponible pour cette période.",
+  "recommendationsTitle": "Recommandations pédagogiques",
+  "recommendationsPriorityHigh": "Priorité élevée",
+  "recommendationsPriorityMedium": "Priorité moyenne",
+  "recommendationsPriorityLow": "Priorité faible",
+  "recommendationsPriorityInfo": "Information",
+  "recommendationsEmpty": "Aucune recommandation pour le moment.",
+  "aiTitle": "Intelligence artificielle",
+  "aiTrainButton": "Entraîner",
+  "aiTrainingInProgress": "Entraînement…",
+  "aiRecommendationsTooltip": "Recommandations",
+  "aiNoResponse": "Aucune réponse IA n’a été reçue.",
+  "settingsTitle": "Profil et paramètres",
+  "settingsProfileSection": "Profil étudiant",
+  "settingsPreferencesSection": "Préférences",
+  "settingsLoadingProfile": "Chargement du profil...",
+  "settingsLoadingPreferences": "Chargement des préférences...",
+  "settingsNoProfileTitle": "Aucun profil étudiant",
+  "settingsNoProfileDesc": "Créez votre profil pour enregistrer vos informations personnelles.",
+  "settingsCreateProfile": "Créer le profil",
+  "settingsEditProfile": "Modifier le profil",
+  "settingsProfileSaved": "Profil enregistré.",
+  "settingsPreferencesSaved": "Préférences enregistrées.",
+  "settingsNoPreferencesWithoutProfile": "Les préférences ne sont pas disponibles sans profil chargé.",
+  "settingsNoPreferencesTitle": "Aucune préférence configurée",
+  "settingsNoPreferencesDesc": "Configurez le thème, la langue et les notifications de votre espace.",
+  "settingsConfigurePreferences": "Configurer les préférences",
+  "settingsEditPreferences": "Modifier les préférences",
+  "settingsThemeLabel": "Thème",
+  "settingsThemeSystem": "Système",
+  "settingsThemeLight": "Clair",
+  "settingsThemeDark": "Sombre",
+  "settingsLanguageLabel": "Langue",
+  "settingsLanguageFr": "Français",
+  "settingsLanguageEn": "Anglais",
+  "settingsLanguageAr": "Arabe",
+  "settingsNotificationsLabel": "Notifications",
+  "settingsNotificationsEnabled": "Activées",
+  "settingsNotificationsDisabled": "Désactivées",
+  "chartDefaultTitle": "Évolution des notes",
+  "chartDefaultSubtitle": "Progression récente sur 20",
+  "chartEmptyMessage": "Aucune note disponible pour afficher le graphique.",
+  "chartTargetLabel": "Objectif {score}",
+  "@chartTargetLabel": {
+    "placeholders": {
+      "score": {"type": "String"}
+    }
+  },
+  "commonRefresh": "Actualiser",
+  "commonLoadError": "Erreur de chargement",
+  "commonConfirm": "Valider",
+  "commonSaving": "Enregistrement...",
+  "commonModuleLabel": "Module",
+  "commonAssessmentsLabel": "Évaluations",
+  "commonSessionsLabel": "Séances",
+  "commonAllModules": "Tous les modules",
+  "commonFilterByModule": "Filtrer par module",
+  "commonDate": "Date",
+  "commonYes": "Oui",
+  "commonNo": "Non",
+  "commonUnavailable": "Indisponible",
+  "commonModuleWithId": "Module {id}",
+  "@commonModuleWithId": {
+    "placeholders": {
+      "id": {"type": "int"}
+    }
+  },
+  "commonNavigationReady": "Navigation vers « {label} » prête pour les autres écrans.",
+  "@commonNavigationReady": {
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "dashboardSubtitle": "Suivi de vos résultats et de votre progression",
+  "dashboardWeightedAverage": "Moyenne pondérée",
+  "dashboardAverageFromCoefficients": "Moyenne calculée à partir des coefficients des modules.",
+  "dashboardAddAssessmentForAverage": "Ajoutez une évaluation pour calculer la moyenne.",
+  "dashboardModulesCountTitle": "Nombre de modules",
+  "dashboardModulesCountSubtitle": "Modules enregistrés",
+  "dashboardAssessmentsCountTitle": "Nombre d'évaluations",
+  "dashboardAssessmentsCountSubtitle": "Notes enregistrées",
+  "dashboardTotalStudyTime": "Temps total d'étude",
+  "dashboardTotalMinutes": "{minutes} minutes au total",
+  "@dashboardTotalMinutes": {
+    "placeholders": {
+      "minutes": {"type": "int"}
+    }
+  },
+  "dashboardNoModuleYet": "Aucun module enregistré pour le moment.",
+  "dashboardNoAssessmentYet": "Aucune évaluation enregistrée pour le moment.",
+  "dashboardLoading": "Chargement du tableau de bord...",
+  "dashboardEmptyStateTitle": "Aucun module ou résultat disponible",
+  "dashboardEmptyStateBody": "Ajoutez un module, puis enregistrez une évaluation pour afficher vos statistiques et votre progression.",
+  "dashboardModulesAverageSubtitle": "Résultats calculés par le backend",
+  "dashboardLatestAssessments": "Dernières évaluations",
+  "dashboardLatestAssessmentsSubtitle": "Notes récemment enregistrées",
+  "dashboardLoadError": "Impossible de charger le tableau de bord.",
+  "dashboardLoadModulesError": "Impossible de charger les modules : {error}",
+  "@dashboardLoadModulesError": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "assessmentAddButton": "Ajouter une évaluation",
+  "assessmentFormSubtitle": "Enregistrez une nouvelle note pour mettre à jour votre moyenne.",
+  "assessmentTitleLabel": "Intitulé de l'évaluation",
+  "assessmentTitleRequired": "Veuillez saisir un intitulé.",
+  "assessmentScoreLabel": "Note (/ 20)",
+  "assessmentScoreRange": "Entre 0 et 20",
+  "assessmentStudyMinutesLabel": "Étude (minutes)",
+  "assessmentNonNegativeInteger": "Entier positif ou nul",
+  "assessmentDateLabel": "Date de l'évaluation",
+  "assessmentSaveButton": "Enregistrer la note",
+  "assessmentAddedMessage": "Évaluation ajoutée.",
+  "assessmentUpdatedMessage": "Évaluation modifiée.",
+  "assessmentDeletedMessage": "Évaluation supprimée.",
+  "assessmentDeleteConfirmTitle": "Supprimer cette évaluation ?",
+  "assessmentDeleteConfirmBody": "« {title} » sera supprimée.",
+  "@assessmentDeleteConfirmBody": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "assessmentOperationFailed": "L'opération sur l'évaluation a échoué.",
+  "assessmentActionsTooltip": "Actions sur l'évaluation",
+  "assessmentEditTitle": "Modifier l'évaluation",
+  "assessmentTitleShortLabel": "Intitulé",
+  "assessmentTitleRequiredShort": "Saisissez un intitulé.",
+  "assessmentTitleTooLong": "L'intitulé ne peut pas dépasser 200 caractères.",
+  "assessmentScoreOutOf20Label": "Note sur 20",
+  "assessmentScoreRangeFull": "La note doit être comprise entre 0 et 20.",
+  "modulesAddedSuccess": "Module ajouté avec succès.",
+  "modulesUpdatedSuccess": "Module mis à jour avec succès.",
+  "modulesDeleteQuestion": "Supprimer le module ?",
+  "modulesDeleteConfirmMessage": "Voulez-vous vraiment supprimer « {name} » ? Cette action est irréversible.",
+  "@modulesDeleteConfirmMessage": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "modulesDeletedMessage": "Module « {name} » supprimé.",
+  "@modulesDeletedMessage": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "modulesDeleteError": "Impossible de supprimer ce module.",
+  "modulesLoadError": "Impossible de charger vos modules.",
+  "modulesSubtitle": "Suivez vos {count} matières et leurs coefficients.",
+  "@modulesSubtitle": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "modulesClearSearch": "Effacer la recherche",
+  "modulesNoResultTitle": "Aucun résultat pour « {query} »",
+  "@modulesNoResultTitle": {
+    "placeholders": {
+      "query": {"type": "String"}
+    }
+  },
+  "modulesNoResultSubtitle": "Essayez un autre mot-clé ou réinitialisez la recherche.",
+  "modulesLoading": "Chargement des modules...",
+  "modulesEmptyDescription": "Ajoutez votre premier module avec son coefficient pour commencer à suivre vos moyennes.",
+  "modulesEditSubtitle": "Mettez à jour les informations de cette matière.",
+  "modulesCreateSubtitle": "Renseignez les informations du nouveau module.",
+  "modulesNameLabel": "Nom du module",
+  "modulesNameRequired": "Veuillez saisir le nom du module.",
+  "modulesNameTooLong": "Le nom ne peut pas dépasser 150 caractères.",
+  "modulesCodeLabel": "Code du module",
+  "modulesCodeRequired": "Veuillez saisir le code du module.",
+  "modulesCodeTooLong": "Le code ne peut pas dépasser 50 caractères.",
+  "modulesCoefficientLabel": "Coefficient",
+  "modulesCoefficientInvalid": "Veuillez saisir un coefficient supérieur à 0.",
+  "modulesAverageLabel": "Moyenne",
+  "modulesViewFullDetails": "Voir le détail du module",
+  "modulesEditThis": "Modifier ce module",
+  "modulesLoadDetailsError": "Erreur lors du chargement du module : {error}",
+  "@modulesLoadDetailsError": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "modulesDetailsTitle": "Détails du module",
+  "moduleLoadError": "Impossible de charger le module.",
+  "moduleLoadErrorTitle": "Impossible de charger le module",
+  "moduleNotFound": "Module introuvable.",
+  "moduleRefreshAfterOperationFailed": "Opération enregistrée, mais impossible d'actualiser le module. Réessayez.",
+  "moduleDetailsEvolutionTitle": "Évolution des notes",
+  "moduleDetailsEvolutionSubtitle": "Progression chronologique sur 20",
+  "moduleDetailsAddAnotherForTrend": "Ajoutez une autre évaluation pour voir une tendance.",
+  "moduleDetailsHistoryTitle": "Historique des évaluations",
+  "moduleDetailsHistorySubtitle": "Notes et dates enregistrées pour ce module",
+  "moduleDetailsCoefficient": "Coefficient {score}",
+  "@moduleDetailsCoefficient": {
+    "placeholders": {
+      "score": {"type": "String"}
+    }
+  },
+  "moduleDetailsAverageTitle": "Moyenne du module",
+  "moduleDetailsBestScore": "Meilleure note",
+  "moduleDetailsLastScore": "Dernière note",
+  "moduleDetailsNoTrend": "{date} · pas encore de tendance",
+  "@moduleDetailsNoTrend": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "moduleDetailsEmptyAssessmentsTitle": "Aucune évaluation pour ce module",
+  "moduleDetailsEmptyAssessmentsSubtitle": "Ajoutez une première note pour commencer le suivi.",
+  "moduleDetailsEmptyHistory": "L'historique apparaîtra après l'ajout d'une évaluation.",
+  "sessionsRefreshTooltip": "Actualiser les séances",
+  "sessionsLoadError": "Impossible de charger les séances.",
+  "sessionsAddAction": "Ajouter une séance",
+  "sessionsCount": "{count, plural, =0{0 séances} =1{1 séance} other{{count} séances}}",
+  "@sessionsCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "sessionsMinutesValue": "{minutes} min",
+  "@sessionsMinutesValue": {
+    "placeholders": {
+      "minutes": {"type": "int"}
+    }
+  },
+  "sessionsTotalTimeLabel": "Temps total de révision",
+  "sessionsEmptyFilteredTitle": "Aucune séance pour ce module",
+  "sessionsEmptyAddHint": "Ajoutez une séance pour suivre votre temps de révision.",
+  "sessionsEmptyNeedModule": "Ajoutez d'abord un module pour pouvoir associer une séance.",
+  "sessionsEditTooltip": "Modifier {title}",
+  "@sessionsEditTooltip": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "sessionsDeleteTooltip": "Supprimer {title}",
+  "@sessionsDeleteTooltip": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "sessionsLinkedFields": "La date et le module sont définis par l’évaluation liée.",
+  "sessionsTitleLabel": "Titre",
+  "sessionsTitleRequired": "Saisissez un titre.",
+  "sessionsSelectModule": "Sélectionnez un module.",
+  "sessionsDurationLabel": "Durée (minutes)",
+  "sessionsDurationInvalid": "La durée doit être supérieure à zéro.",
+  "sessionsDescriptionLabel": "Description (facultative)",
+  "sessionsOperationFailed": "L'opération sur la séance a échoué.",
+  "sessionsRefreshAfterOperationFailed": "Opération enregistrée, mais impossible d'actualiser les séances. Réessayez.",
+  "statisticsGradesProgress": "Progression des notes",
+  "statisticsAveragesByModule": "Moyennes par module",
+  "statisticsModuleComparisonSubtitle": "Comparaison des résultats sur 20",
+  "statisticsModuleIndicators": "Indicateurs par module",
+  "statisticsModuleIndicatorsSubtitle": "Évaluations et séances de révision",
+  "statisticsPeriodLabel": "Période",
+  "statisticsNoGrades": "Aucune note pour cette période.",
+  "statisticsNoModuleAverage": "Aucune moyenne de module disponible.",
+  "statisticsTotalStudyTime": "Temps total d'étude",
+  "statisticsNoModuleStats": "Aucune statistique de module disponible.",
+  "statisticsModuleRow": "{assessments} évaluation(s) · {sessions} séance(s) · {duration}",
+  "@statisticsModuleRow": {
+    "placeholders": {
+      "assessments": {"type": "int"},
+      "sessions": {"type": "int"},
+      "duration": {"type": "String"}
+    }
+  },
+  "statisticsSingleGrade": "Une seule évaluation : aucune tendance ne peut être tracée.",
+  "statisticsNoActivity": "Aucune évaluation ou séance de révision pour cette période.",
+  "statisticsEmptyTitle": "Aucune donnée statistique disponible",
+  "statisticsEmptyDescription": "Les indicateurs apparaîtront lorsque des modules, des évaluations ou des séances de révision seront enregistrés.",
+  "statisticsLoadErrorTitle": "Impossible de charger les statistiques",
+  "aiServerResultsTitle": "Résultats des modèles côté serveur",
+  "aiServerResultsSubtitle": "Aucun entraînement automatique. Les résultats et leur disponibilité sont lus depuis l'API FastAPI.",
+  "aiIllustrativeDisclaimer": "Résultats illustratifs · ne pas interpréter comme un diagnostic",
+  "aiModelStatusTitle": "Statut réel des modèles",
+  "aiTrainedAvailable": "Entraîné et disponible",
+  "aiModelNotTrained": "Modèle non entraîné",
+  "aiTrainingSamples": "Échantillons d'entraînement",
+  "aiLastTraining": "Dernier entraînement",
+  "aiMethodology": "Méthodologie",
+  "aiDecisionTreeSubtitle": "Classification de la priorité par module",
+  "aiModelLabel": "Modèle",
+  "aiSamplesUsed": "Échantillons utilisés",
+  "aiLabelSource": "Source des labels",
+  "aiModelUnavailable": "Modèle indisponible",
+  "aiInsufficientData": "Données insuffisantes",
+  "aiFeatureImportances": "Importances retournées par le modèle",
+  "aiRegressionSubtitle": "Estimation indicative de la prochaine note",
+  "aiPredictForModule": "Prédire pour un module réel",
+  "aiSelectModuleHint": "Sélectionner un module",
+  "aiInsightsResponsesTitle": "Réponses incluses dans GET /ai/insights",
+  "aiNoPrediction": "Aucune prédiction retournée",
+  "aiNoPredictionMessage": "La réponse du backend ne contient aucune prédiction par module.",
+  "aiKmeansSubtitle": "Clusters et profils renvoyés par le backend",
+  "aiClusterCount": "Nombre de clusters retourné",
+  "aiClusterAssignments": "Affectations retournées",
+  "aiClusterProfiles": "Profils de clusters retournés",
+  "aiClusterLabel": "Cluster {id}",
+  "@aiClusterLabel": {
+    "placeholders": {
+      "id": {"type": "int"}
+    }
+  },
+  "aiClusterAssignment": "{name} · cluster {cluster}",
+  "@aiClusterAssignment": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "cluster": {"type": "int"}
+    }
+  },
+  "aiProfileAverage": "Moyenne du profil",
+  "aiTrend": "Tendance",
+  "aiAssessmentCount": "Nombre d'évaluations",
+  "aiScoreStd": "Écart-type des notes",
+  "aiTrainingResponseTitle": "Réponse de l'entraînement manuel",
+  "aiTrainedThisRun": "Entraîné pendant cette demande",
+  "aiNoNewTraining": "Aucun nouvel entraînement",
+  "aiAvailableAfterRequest": "Disponible après cette demande",
+  "aiLimitationsTitle": "Limites communiquées par l'API",
+  "aiMetricOuladMae": "Erreur moyenne sur OULAD",
+  "aiMetricOuladBaselineMae": "Dernière note sur OULAD (référence)",
+  "aiMetricMae": "Erreur moyenne",
+  "aiMetricRmse": "Erreur avec poids accru pour les grands écarts",
+  "aiMetricOuladBalanced": "Score équilibré sur OULAD",
+  "aiMetricOuladPrecision": "Alertes correctes sur OULAD",
+  "aiMetricOuladRecall": "Échecs détectés sur OULAD",
+  "aiMetricBaselineBalanced": "Score équilibré de la règle de référence",
+  "aiMetricBaselinePrecision": "Alertes correctes de la règle de référence",
+  "aiMetricBaselineRecall": "Échecs détectés par la règle de référence",
+  "aiMetricRuleAgreement": "Accord avec les règles à l’entraînement",
+  "aiMetricAccuracy": "Réponses correctes",
+  "aiMetricSilhouette": "Séparation des groupes",
+  "aiMetricInertia": "Dispersion à l’intérieur des groupes",
+  "aiMetricPointsOutOf20": "{value} points sur 20",
+  "aiOuladExternalLimit": "Évalué sur OULAD, pas validé à l’ENIAD.",
+  "aiOuladRegressionNotice": "Estimation construite à partir des notes du module. Évaluée sur OULAD, pas validée à l’ENIAD.",
+  "aiOuladTreeSubtitle": "Signal de révision expérimental",
+  "aiOuladTreeExplanation": "Ce signal se base sur la moyenne des deux premières notes. Il ne prédit pas ta réussite ou ton échec.",
+  "aiOuladTreeNeedGrades": "Ajoute deux notes dans un même module pour afficher le signal de révision.",
+  "aiOuladReviewSuggested": "Révision suggérée",
+  "aiOuladNoSignal": "Pas de signal",
+  "aiOuladReviewHint": "Une révision peut être utile. Ce n’est pas un verdict.",
+  "aiOuladNoSignalHint": "L’absence de signal ne garantit pas la réussite.",
+  "aiOuladFalseAlerts": "Sur OULAD, plus de la moitié des alertes étaient fausses.",
+  "@aiMetricPointsOutOf20": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "aiMetricsUnavailable": "Métriques non disponibles.",
+  "aiModulesLoadError": "Impossible de charger la liste des modules : {message}",
+  "@aiModulesLoadError": {
+    "placeholders": {
+      "message": {"type": "String"}
+    }
+  },
+  "aiModuleId": "ID du module {id}",
+  "@aiModuleId": {
+    "placeholders": {
+      "id": {"type": "int"}
+    }
+  },
+  "aiLoadErrorTitle": "Impossible de charger les résultats IA",
+  "recommendationsRulesBadge": "Conseils issus de règles pédagogiques",
+  "recommendationsExplanation": "Les priorités, motifs et actions proviennent de règles pédagogiques simples (moyenne sous 10/20, tendance en baisse). Ils ne constituent pas un diagnostic des capacités de l'étudiant.",
+  "recommendationsCount": "{count} recommandation(s)",
+  "@recommendationsCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "recommendationsPriorityHighShort": "Élevée",
+  "recommendationsPriorityMediumShort": "Moyenne",
+  "recommendationsPriorityLowShort": "Faible",
+  "recommendationsPriorityInfoShort": "Info",
+  "recommendationsAverageMetric": "Moyenne {score} / 20",
+  "@recommendationsAverageMetric": {
+    "placeholders": {
+      "score": {"type": "String"}
+    }
+  },
+  "recommendationsTrendMetric": "Tendance {delta}",
+  "@recommendationsTrendMetric": {
+    "placeholders": {
+      "delta": {"type": "String"}
+    }
+  },
+  "recommendationsActionTitle": "Action proposée par le service",
+  "recommendationsGeneratedAt": "Générée le {date}",
+  "@recommendationsGeneratedAt": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "recommendationsViewModule": "Voir le module",
+  "recommendationsReasonsTitle": "Motifs fournis par le service",
+  "recommendationsCategoryPerformance": "Performance",
+  "recommendationsCategoryDecline": "Baisse",
+  "recommendationsCategoryProgress": "Progression",
+  "recommendationsCategoryInsufficientData": "Données insuffisantes",
+  "recommendationsEmptySelectionTitle": "Aucune recommandation pour cette sélection",
+  "recommendationsEmptySelectionBody": "Le service n'a renvoyé aucune recommandation pour les données sélectionnées.",
+  "recommendationsLoadErrorTitle": "Impossible de charger les recommandations",
+  "dateRangeChoose": "Choisir les dates",
+  "dateRangeClear": "Effacer la plage de dates",
+  "dateRangeLabel": "Du {start} au {end}",
+  "dashboardRecentSessions": "Séances récentes",
+  "dashboardRecentSessionsSubtitle": "Les cinq dernières séances par date",
+  "dashboardSessionMetadata": "{module} · {date}",
+  "modulesDeleteImpact": "Évaluations supprimées : {assessments}. Séances supprimées : {sessions}.",
+  "modulesDeleteImpactUnavailable": "Le nombre d’évaluations et de séances est indisponible.",
+  "commonRequestFailed": "La demande a échoué. Réessayez.",
+  "recommendationTitlePerformance": "Renforcer les acquis",
+  "recommendationTitleDecline": "Baisse des résultats",
+  "recommendationTitleProgress": "Poursuivre les efforts",
+  "recommendationTitleNoGrades": "Données insuffisantes",
+  "recommendationTitleOneGrade": "Évolution à confirmer",
+  "recommendationActionPerformance": "Identifiez les notions difficiles et répartissez vos révisions avant la prochaine évaluation.",
+  "recommendationActionDecline": "Revoyez les notions des dernières évaluations et planifiez une révision ciblée.",
+  "recommendationActionProgress": "Maintenez votre rythme et continuez à consolider les acquis.",
+  "recommendationActionNoGrades": "Ajoutez une première évaluation pour établir une moyenne.",
+  "recommendationActionOneGrade": "Ajoutez d’autres évaluations pour suivre votre progression.",
+  "recommendationReasonNoGrades": "Aucune évaluation dans la période.",
+  "recommendationReasonOneGrade": "Une seule évaluation dans la période.",
+  "recommendationReasonBelowTen": "La moyenne de {score}/20 est inférieure à 10/20.",
+  "recommendationReasonBelowTwelve": "La moyenne de {score}/20 est inférieure à 12/20.",
+  "recommendationReasonDecline": "La dernière note a baissé de {points} points.",
+  "recommendationReasonProgress": "La moyenne est de {score}/20 et la tendance est stable ou positive.",
+  "@dateRangeLabel": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "@dashboardSessionMetadata": {
+    "placeholders": {
+      "module": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@modulesDeleteImpact": {
+    "placeholders": {
+      "assessments": {
+        "type": "int"
+      },
+      "sessions": {
+        "type": "int"
+      }
+    }
+  },
+  "@recommendationReasonBelowTen": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "@recommendationReasonBelowTwelve": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "@recommendationReasonDecline": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "@recommendationReasonProgress": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsProfileEmail": "Email",
+  "settingsStudentCode": "Code étudiant",
+  "settingsProgram": "Filière",
+  "settingsAcademicYear": "Année universitaire",
+  "settingsEmailInput": "Adresse e-mail",
+  "settingsStudentCodeInput": "Code étudiant (facultatif)",
+  "settingsProgramInput": "Filière (facultative)",
+  "settingsAcademicYearInput": "Année universitaire (facultative)",
+  "settingsChooseAvatar": "Choisir une image",
+  "settingsAvatarHint": "Fichier PNG ou JPEG, 5 Mo maximum.",
+  "settingsAvatarTooLarge": "L’image ne doit pas dépasser 5 Mo.",
+  "settingsAvatarInvalid": "Choisissez un fichier PNG ou JPEG.",
+  "settingsAvatarPickError": "Impossible de sélectionner cette image.",
+  "settingsRequiredField": "Ce champ est obligatoire.",
+  "settingsFieldTooLong": "Maximum 255 caractères.",
+  "settingsEmailInvalid": "Saisissez une adresse e-mail valide.",
+  "csvExport": "Exporter au format CSV",
+  "csvGrades": "Exporter les notes",
+  "csvStatistics": "Exporter les statistiques",
+  "csvAverage": "Moyenne sur 20",
+  "csvStudyMinutes": "Temps de révision (minutes)",
+  "csvSaved": "Fichier CSV enregistré.",
+  "csvError": "Impossible d’enregistrer le fichier CSV.",
+  "statisticsSelectSeries": "Sélectionnez un module pour afficher ses notes.",
+  "offlineSnapshot": "Hors connexion · dernières données consultées",
+  "remindersTitle": "Rappels de révision",
+  "remindersNotification": "Votre séance de révision est prévue maintenant.",
+  "remindersAdd": "Planifier un rappel",
+  "remindersCancel": "Annuler le rappel",
+  "remindersEmpty": "Aucun rappel planifié.",
+  "remindersPermission": "Autorisez les notifications de l’application dans les réglages de l’appareil.",
+  "remindersDisabled": "Activez les notifications dans les préférences pour planifier un rappel.",
+  "remindersFutureDate": "Choisissez une date et une heure à venir.",
+  "remindersError": "Impossible de modifier les rappels.",
+  "dateRangeReminder": "{date} à {time}",
+  "@dateRangeReminder": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsProfileIntro": "Les informations affichées ici proviennent de votre profil et de vos préférences enregistrés.",
+  "settingsSaveProfileError": "Impossible d’enregistrer le profil.",
+  "settingsSavePreferencesError": "Impossible d’enregistrer les préférences.",
+  "statisticsExport": "Exporter les données",
+  "statisticsPdfExport": "Exporter les notes et statistiques en PDF",
+  "statisticsPdfSaved": "Rapport PDF enregistré.",
+  "statisticsPdfError": "Impossible d’enregistrer le PDF.",
+  "statisticsPdfGrades": "Notes",
+  "statisticsCompareSelect": "Sélectionnez les modules à comparer.",
+  "studentInsightsTitle": "Mes analyses intelligentes",
+  "studentInsightsPriorities": "Mes priorités de révision",
+  "studentInsightsPerformance": "Mes prochaines performances",
+  "studentInsightsProfile": "Mon profil d’apprentissage",
+  "studentInsightsAdvice": "Mes conseils personnalisés",
+  "studentInsightsLoadError": "Impossible de charger tes analyses pour le moment.",
+  "studentInsightsNoModules": "Ajoute un module pour commencer.",
+  "studentInsightsNoGrades": "Aucune note enregistrée pour le moment.",
+  "studentInsightsNeedMoreGrades": "Il faut au moins deux notes dans un module pour en tirer une indication.",
+  "studentInsightsPriorityNote": "Un repère pour organiser tes révisions, pas une prédiction d’échec.",
+  "studentInsightsPriorityHigh": "Priorité élevée",
+  "studentInsightsPriorityMedium": "Priorité moyenne",
+  "studentInsightsPriorityLow": "Priorité faible",
+  "studentInsightsCurrentAverage": "Moyenne actuelle : {value}",
+  "@studentInsightsCurrentAverage": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "studentInsightsHighExplanation": "Ce module mérite de passer en premier dans ton planning.",
+  "studentInsightsMediumExplanation": "Ce module mérite un créneau de révision dans ton planning.",
+  "studentInsightsLowExplanation": "Ce module peut passer après tes autres priorités.",
+  "studentInsightsHighAdvice": "Reprends les notions les moins maîtrisées et refais un exercice corrigé.",
+  "studentInsightsMediumAdvice": "Prévois une séance courte et vérifie tes acquis avec quelques exercices.",
+  "studentInsightsLowAdvice": "Entretiens tes acquis avec un rappel régulier.",
+  "studentInsightsNextGrade": "Prochaine note estimée",
+  "studentInsightsEstimate": "Une estimation, pas une note acquise.",
+  "studentInsightsPredictionError": "Impossible de charger l’estimation pour ce module.",
+  "studentInsightsPredictionUnavailable": "Aucune estimation disponible pour ce module.",
+  "studentInsightsRecentGrades": "Dernières notes, de la plus ancienne à la plus récente",
+  "studentInsightsTrendStable": "La dernière note est stable.",
+  "studentInsightsTrendUp": "Évolution de la dernière note : +{value} sur 20.",
+  "@studentInsightsTrendUp": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "studentInsightsTrendDown": "Évolution de la dernière note : −{value} sur 20.",
+  "@studentInsightsTrendDown": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "studentInsightsSimilarModules": "Tes résultats et ton rythme sont trop proches pour former des groupes distincts.",
+  "studentInsightsNeedMoreModules": "Renseigne des notes dans plusieurs modules pour comparer leurs profils.",
+  "studentInsightsProfileNote": "Les groupes rapprochent les modules au profil similaire. Ils ne jugent pas tes capacités.",
+  "studentInsightsNoSessions": "Aucune séance d’étude enregistrée pour ces modules.",
+  "studentInsightsGroupReview": "Résultats à renforcer",
+  "studentInsightsGroupSolid": "Résultats solides",
+  "studentInsightsGroupConsolidate": "Résultats à consolider",
+  "studentInsightsGroupAverage": "Moyenne des modules : {value}",
+  "@studentInsightsGroupAverage": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "studentInsightsGroupLowerStudy": "Moins de temps d’étude par évaluation que dans les autres groupes.",
+  "studentInsightsGroupHigherStudy": "Plus de temps d’étude par évaluation que dans les autres groupes.",
+  "studentInsightsGroupNoStudy": "Aucune séance enregistrée dans ce groupe.",
+  "studentInsightsGroupIntermediateStudy": "Le temps d’étude par évaluation se situe entre celui des autres groupes.",
+  "studentInsightsGroupComparableStudy": "Le temps d’étude par évaluation est proche de celui des autres groupes.",
+  "studentInsightsGroupLowerLabel": "Moins d’étude par évaluation",
+  "studentInsightsGroupHigherLabel": "Plus d’étude par évaluation",
+  "studentInsightsGroupNoStudyLabel": "Sans séance enregistrée",
+  "studentInsightsAdviceError": "Impossible de charger tes conseils pour le moment.",
+  "studentInsightsNoAdvice": "Aucun conseil personnalisé à afficher pour le moment."
+}

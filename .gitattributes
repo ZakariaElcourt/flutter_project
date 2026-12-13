@@ -1,0 +1,2 @@
+/backend/learning.db.*.db export-ignore
+/dataset/studentVle.csv export-ignore

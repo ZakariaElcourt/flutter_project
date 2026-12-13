@@ -1,0 +1,33 @@
+{
+  "model_type": "decision_stump",
+  "training_dataset": "OULAD",
+  "feature": "average_first_two_grades",
+  "threshold": 14.25,
+  "left_class": 1,
+  "right_class": 0,
+  "classes": {
+    "0": "no_signal",
+    "1": "review_signal"
+  },
+  "training_sample_count": 12575,
+  "evaluation": {
+    "split": "held_out_presentation_and_students",
+    "test_presentation": "2014J",
+    "test_examples": 6821,
+    "test_students": 6628,
+    "model": {
+      "balanced_accuracy": 0.6496320201686757,
+      "precision_fail": 0.3792918454935622,
+      "recall_fail": 0.5119478638667632,
+      "false_positives": 1157,
+      "true_positives": 707
+    },
+    "baseline_average_under_10": {
+      "balanced_accuracy": 0.5360471152617455,
+      "precision_fail": 0.3113854595336077,
+      "recall_fail": 0.16437364228819695,
+      "false_positives": 502,
+      "true_positives": 227
+    }
+  }
+}

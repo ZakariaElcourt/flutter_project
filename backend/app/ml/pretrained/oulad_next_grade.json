@@ -1,0 +1,27 @@
+{
+  "model_type": "linear_regression",
+  "training_dataset": "OULAD",
+  "feature_names": [
+    "assessment_number",
+    "previous_score",
+    "previous_average"
+  ],
+  "coefficients": {
+    "assessment_number": -0.04724833574577955,
+    "previous_score": 0.12503914795318288,
+    "previous_average": 0.47942270299533285
+  },
+  "intercept": 6.1390902212429594,
+  "score_range": [
+    0,
+    20
+  ],
+  "evaluation": {
+    "split": "held_out_students",
+    "test_students": 3338,
+    "mae_model": 2.5479776422004754,
+    "mae_baseline": 2.981736831401261,
+    "test_examples": 19668
+  },
+  "training_sample_count": 78105
+}
