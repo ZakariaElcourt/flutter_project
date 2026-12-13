@@ -65,7 +65,7 @@ void main() {
                 'token_type': 'bearer',
                 'expires_in': 1800,
                 'user': {
-                  'id': email == 'synthetic-fixture-2@example.com' ? 1 : 2,
+                  'id': email == 'ar@example.com' ? 1 : 2,
                   'email': email,
                   'is_active': true,
                   'created_at': '2026-01-01T00:00:00',
@@ -153,7 +153,7 @@ void main() {
 
       for (final language in ['fr', 'en', 'ar']) {
         await authController.login(
-          email: '$synthetic-fixture-4@example.com',
+          email: '$language@example.com',
           password: 'password1234',
         );
         await tester.pumpAndSettle();
