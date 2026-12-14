@@ -31,12 +31,12 @@ def train_kmeans(
         minimum_assessments=2,
     )
     sample_count = len(eligible)
-    if sample_count < n_clusters:
+    if sample_count < 3:
         return TrainingOutcome(
             artifact=None,
             training_sample_count=sample_count,
             message=(
-                f"Il faut au moins {n_clusters} modules avec deux évaluations "
+                "Il faut au moins 3 modules avec deux évaluations "
                 "pour entraîner ce clustering."
             ),
         )
@@ -45,23 +45,27 @@ def train_kmeans(
     scaled_features = scaler.fit_transform(
         features.loc[:, MODEL_FEATURE_COLUMNS]
     )
-    if np.unique(scaled_features, axis=0).shape[0] < n_clusters:
+    distinct_count = len(np.unique(scaled_features, axis=0))
+    if distinct_count < 2:
         return TrainingOutcome(
             artifact=None,
             training_sample_count=sample_count,
             message=(
                 "Les modules disponibles ne présentent pas assez de profils "
-                "distincts pour former le nombre de clusters demandé."
+                "distincts pour former au moins deux groupes."
             ),
         )
 
+    # Limit singleton-heavy partitions when the account has few modules.
+    cluster_count = min(n_clusters, distinct_count, max(2, sample_count // 2))
     model = KMeans(
-        n_clusters=n_clusters,
+        n_clusters=cluster_count,
         n_init=10,
         random_state=42,
     )
     labels = model.fit_predict(scaled_features)
-    if len(set(labels)) < n_clusters:
+    label_count = len(np.unique(labels))
+    if label_count != cluster_count:
         return TrainingOutcome(
             artifact=None,
             training_sample_count=sample_count,
@@ -71,7 +75,7 @@ def train_kmeans(
             ),
         )
     metrics = {"inertia": float(model.inertia_)}
-    if len(set(labels)) > 1 and sample_count > len(set(labels)):
+    if 2 <= label_count < sample_count:
         metrics["silhouette_score"] = float(
             silhouette_score(scaled_features, labels)
         )

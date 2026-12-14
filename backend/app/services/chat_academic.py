@@ -17,11 +17,11 @@ PAGE = 10
 PAGE_PATTERN = r"\bpage\s+(\d{1,6})\b"
 TOPICS = {
     "profile": r"\b(profil|filiere|annee academique|matricule|code etudiant|nom complet|nom du compte|e[\s-]?mail|adresse mail|profile|student id)\b|ملفي|بريدي",
-    "settings": r"\b(preferences?|parametres?|notifications?|theme|langue|settings|language)\b|إعداداتي|اللغة",
+    "settings": r"\b(preferences?|parametres?|notifications?|theme|langue|settings|language)\b|اعداداتي|اللغة",
     "notes": r"\b(notes?|evaluations?|scores?|grades?|examen|devoir|tp|commentaires? de note)\b|درجاتي|نقاطي",
-    "sessions": r"\b(seances?|sessions?|temps de (revision|travail|etude)|temps (j.ai|ai-je)|heures? de (revision|travail|etude)|minutes? de (revision|travail|etude)|temps passe)\b|وقت الدراسة|جلساتي",
+    "sessions": r"\b(seances?|sessions?|study time|temps de (revision|travail|etude)|temps (j.ai|ai-je)|heures? de (revision|travail|etude)|minutes? de (revision|travail|etude)|temps passe)\b|وقت الدراسة|جلساتي",
     "modules": r"\b(modules?|matieres?|coefficients?|credits?|subjects?)\b|موادي",
-    "stats": r"\b(moyenne|average|statistiques?|progression|evolution|bilan|tendance|resultats?|suivi|moyennes?)\b|معدلي|إحصائياتي",
+    "stats": r"\b(moyenne|average|statistiques?|progression|evolution|bilan|tendance|resultats?|suivi|moyennes?)\b|معدلي|احصائياتي",
     "reco": r"\b(recommand\w*|conseils?|modules? (faibles?|prioritaires?)|revision|reviser|plan de revision|programme de revision|weak\w*)\b|توصياتي",
     "ai": r"\b(predi\w*|risque|estimation|cluster\w*|k.means|oulad|arbre de decision|insights|regression|prochaine note|echec)\b|توقعاتي",
 }
@@ -67,12 +67,15 @@ def _matching_modules(question: str, modules):
 def private_question(db: Session, user_id: int, question: str) -> bool:
     q = normalize(question)
     topics = _topics(question)
-    personal = _has(r"\b(ma|mes|mon|my|me|j.ai|ai-je|pour moi|m.en|moi|du compte|du profil|compte connecte|etudiant connecte|mes donnees|mes donnes)\b|معدلي|درجاتي|ملفي|جلساتي", q)
+    personal = _has(r"\b(ma|mes|mon|my|me|j.ai|ai-je|pour moi|m.en|moi|du compte|du profil|compte connecte|etudiant connecte|mes donnees|mes donnes)\b|معدلي|درجاتي|ملفي|جلساتي|موادي|نقاطي|بريدي|توصياتي|توقعاتي|احصائياتي|اعداداتي", q)
     direct_private = _has(r"\b(mot de passe|password|cle api|token|jeton d.authentification|email d.un autre|autre compte|autre utilisateur|tous les comptes|autres etudiants|tous les utilisateurs)\b", q)
     describe_all = _has(r"\b(donnees|donnes|informations|dossier|fiche)\b", q)
     standalone = topics & {"profile", "settings", "stats", "reco", "notes", "sessions", "modules"}
     short = _has(r"^(liste|affiche|donne|montre|combien|quel|quelle|quels|quelles)\b", q)
     conceptual = _has(r"\b(c.est quoi|defini\w*|explique|comment fonctionne|exemple|signifie|general)\b", q)
+    # "Explique-moi la régression" does not ask for a personal prediction.
+    if _has(r"^explique[- ]moi (la regression|le clustering|k.means|un arbre de decision)[ ?.!,]*$", q):
+        personal = False
     if direct_private or (personal and (topics or describe_all)):
         return True
     if short and standalone and not conceptual and not _has(DOC, q):

@@ -1,5 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+
+import '../widgets/studio_surface.dart';
+
 import 'package:intl/intl.dart';
 
 import '../l10n/l10n.dart';
@@ -83,6 +86,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       );
       if (!mounted || requestId != _requestId) return;
       setState(() => _snapshot = result);
+    } on StatisticsModuleMissing {
+      if (!mounted || requestId != _requestId) return;
+      if (_moduleId != null) {
+        _moduleId = null;
+        await _loadStatistics();
+      } else {
+        setState(() => _errorMessage = context.l10n.statisticsNoResponse);
+      }
     } catch (error) {
       if (!mounted || requestId != _requestId) return;
       setState(() => _errorMessage = error.toString());
@@ -535,21 +546,7 @@ class _OverallAverageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            context.semanticColors.navy,
-            context.semanticColors.blue,
-            context.semanticColors.violet,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: AppTheme.shadowFor(context),
-      ),
+    return StudioBanner(
       child: Row(
         children: [
           Container(
@@ -790,12 +787,14 @@ class _GradeProgressCardState extends State<_GradeProgressCard> {
                             ),
                         ],
                         barWidth: 3,
+                        isStrokeCapRound: true,
                         color: group.color,
                         dotData: const FlDotData(show: true),
                       ),
                   ],
                   lineTouchData: LineTouchData(
                     touchTooltipData: LineTouchTooltipData(
+                      getTooltipColor: (_) => Studio.ink,
                       fitInsideHorizontally: true,
                       fitInsideVertically: true,
                       getTooltipItems: (spots) => spots.map((spot) {
@@ -803,7 +802,7 @@ class _GradeProgressCardState extends State<_GradeProgressCard> {
                             series[spot.barIndex].points[spot.spotIndex];
                         return LineTooltipItem(
                           '${point.moduleName}\n${score.format(point.score)} / 20 · ${tooltipDate.format(point.date)}',
-                          const TextStyle(color: Colors.white, fontSize: 11),
+                          const TextStyle(color: Colors.white, fontSize: 12),
                           textDirection: Directionality.of(context),
                         );
                       }).toList(),
@@ -977,7 +976,7 @@ class _ModuleComparisonCardState extends State<_ModuleComparisonCard> {
                   ],
                   barTouchData: BarTouchData(
                     touchTooltipData: BarTouchTooltipData(
-                      getTooltipColor: (_) => context.semanticColors.navy,
+                      getTooltipColor: (_) => Studio.ink,
                       getTooltipItem: (group, _, rod, _) {
                         final module = modules[group.x];
                         return BarTooltipItem(

@@ -15,16 +15,26 @@ from app.services import module_service
 router = APIRouter(prefix="/modules", tags=["Modules"])
 
 
-@router.get("/", response_model=list[ModuleResponse])
+class ModuleSummaryResponse(ModuleResponse):
+    average: float | None
+
+
+@router.get("/", response_model=list[ModuleSummaryResponse])
 def read_modules(
     user: Annotated[User, Depends(get_current_user)],
     db: Session = Depends(get_db),
-) -> list[ModuleResponse]:
+) -> list[ModuleSummaryResponse]:
     """Retourne tous les modules."""
-    return module_service.get_all_modules(db, user.id)
+    return [
+        ModuleSummaryResponse(
+            **ModuleResponse.model_validate(module).model_dump(),
+            average=round(average, 2) if average is not None else None,
+        )
+        for module, average in module_service.get_all_modules(db, user.id)
+    ]
 
 
-class ModuleDetailsResponse(ModuleResponse):
+class ModuleDetailsResponse(ModuleSummaryResponse):
     assessment_count: int
     study_session_count: int
 
@@ -42,19 +52,19 @@ def read_module(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Module introuvable.",
         )
-    assessment_count, study_session_count = db.execute(
+    assessment_count, average, study_session_count = db.execute(
         select(
-            select(func.count(Assessment.id))
-            .where(Assessment.module_id == module.id, Assessment.user_id == user.id)
-            .scalar_subquery(),
+            func.count(Assessment.id),
+            func.avg(Assessment.score),
             select(func.count(StudySession.id))
             .where(StudySession.module_id == module.id, StudySession.user_id == user.id)
             .scalar_subquery(),
-        )
+        ).where(Assessment.module_id == module.id, Assessment.user_id == user.id)
     ).one()
     return ModuleDetailsResponse(
         **ModuleResponse.model_validate(module).model_dump(),
         assessment_count=assessment_count,
+        average=round(average, 2) if average is not None else None,
         study_session_count=study_session_count,
     )
 

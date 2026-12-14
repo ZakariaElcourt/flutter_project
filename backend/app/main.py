@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -29,7 +30,7 @@ from app.ml.prediction.ml_service import (
 )
 from app.services.calculation_service import CalculationDatabaseError
 from app.services.module_service import (
-    DuplicateModuleCodeError,
+    DuplicateModuleError,
     ModuleDatabaseError,
 )
 from app.services.recommendation_service import RecommendationModuleNotFoundError
@@ -77,7 +78,7 @@ app.add_middleware(
     allow_origins=list(settings.cors_origins),
     allow_origin_regex=settings.cors_origin_regex,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Content-Type", "Authorization"],
 )
 
@@ -99,6 +100,40 @@ app.include_router(statistics_router)
 app.include_router(recommendations_router)
 app.include_router(ai_router)
 app.include_router(study_sessions_router)
+
+
+_VALIDATION_MESSAGES = {
+    "missing": "Ce champ est obligatoire.",
+    "string_type": "Une valeur de type texte est attendue.",
+    "string_too_short": "La valeur est trop courte.",
+    "string_too_long": "La valeur est trop longue.",
+    "int_type": "Un entier est attendu.",
+    "int_parsing": "Un entier est attendu.",
+    "float_parsing": "Un nombre est attendu.",
+    "greater_than": "Le nombre est trop petit.",
+    "greater_than_equal": "Le nombre est trop petit.",
+    "less_than": "Le nombre est trop grand.",
+    "less_than_equal": "Le nombre est trop grand.",
+    "json_invalid": "Le format JSON est invalide.",
+}
+
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_error_handler(
+    _: Request,
+    exc: RequestValidationError,
+) -> JSONResponse:
+    """Expose seulement les métadonnées utiles, sans valeurs ou messages bruts."""
+    detail = [
+        {
+            "type": error["type"],
+            "loc": list(error["loc"]),
+            "msg": _VALIDATION_MESSAGES.get(error["type"], "La valeur est invalide."),
+        }
+        for error in exc.errors()
+    ]
+    # Ne pas journaliser le corps, les erreurs Pydantic brutes ou leur contexte.
+    return JSONResponse(status_code=422, content={"detail": detail})
 
 
 @app.exception_handler(StudentProfileAlreadyExistsError)
@@ -209,10 +244,10 @@ async def study_session_database_error_handler(
     )
 
 
-@app.exception_handler(DuplicateModuleCodeError)
-async def duplicate_module_code_handler(
+@app.exception_handler(DuplicateModuleError)
+async def duplicate_module_handler(
     _: Request,
-    exc: DuplicateModuleCodeError,
+    exc: DuplicateModuleError,
 ) -> JSONResponse:
     """Convertit un conflit d'unicité en réponse HTTP 409."""
     return JSONResponse(

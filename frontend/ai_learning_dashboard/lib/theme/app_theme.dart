@@ -4,22 +4,22 @@ import '../services/display_preferences_storage.dart';
 
 /// Palette statique claire (conservée pour compatibilité pendant la migration).
 abstract final class AppColors {
-  static const Color navy = Color(0xFF18213B);
-  static const Color blue = Color(0xFF4F46E5);
+  static const Color navy = Color(0xFF17203B);
+  static const Color blue = Color(0xFF4547CF);
   static const Color violet = Color(0xFF7C3AED);
-  static const Color background = Color(0xFFF7F8FC);
+  static const Color background = Color(0xFFF5F7FC);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color border = Color(0xFFE2E8F0);
 
   static const Color textPrimary = Color(0xFF0F172A);
   static const Color textSecondary = Color(0xFF475569);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color textMuted = Color(0xFF596981);
 
-  static const Color success = Color(0xFF059669);
+  static const Color success = Color(0xFF087755);
   static const Color successSoft = Color(0xFFECFDF5);
-  static const Color warning = Color(0xFFD97706);
+  static const Color warning = Color(0xFFA05308);
   static const Color warningSoft = Color(0xFFFFFBEB);
-  static const Color danger = Color(0xFFDC2626);
+  static const Color danger = Color(0xFFC02C40);
   static const Color dangerSoft = Color(0xFFFEF2F2);
   static const Color infoSoft = Color(0xFFEDEEFF);
   static const Color violetSoft = Color(0xFFF5F3FF);
@@ -88,17 +88,17 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     dangerSoft: AppColors.dangerSoft,
     infoSoft: AppColors.infoSoft,
     violetSoft: AppColors.violetSoft,
-    shadowColor: Color(0x0D172554),
+    shadowColor: Color(0x09172554),
   );
 
   static const AppSemanticColors dark = AppSemanticColors(
     navy: Color(0xFFE2E8F0),
     blue: Color(0xFFA5B4FC),
     violet: Color(0xFFA78BFA),
-    background: Color(0xFF0B1120),
-    surface: Color(0xFF111827),
-    surfaceElevated: Color(0xFF1E293B),
-    border: Color(0xFF283548),
+    background: Color(0xFF0E1322),
+    surface: Color(0xFF171E30),
+    surfaceElevated: Color(0xFF202B42),
+    border: Color(0xFF34425B),
     textPrimary: Color(0xFFF8FAFC),
     textSecondary: Color(0xFFCBD5E1),
     textMuted: Color(0xFF94A3B8),
@@ -259,7 +259,7 @@ abstract final class AppTheme {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: semantic.blue,
       primary: semantic.blue,
-      onPrimary: isDark ? const Color(0xFF0B1120) : Colors.white,
+      onPrimary: isDark ? const Color(0xFF0E1322) : Colors.white,
       secondary: semantic.violet,
       contrastLevel: highContrast ? 1.0 : 0.0,
       surface: semantic.surface,
@@ -289,6 +289,7 @@ abstract final class AppTheme {
           ),
           titleMedium: systemType.titleMedium?.copyWith(
             fontWeight: FontWeight.w700,
+            letterSpacing: -.25,
           ),
           bodyLarge: systemType.bodyLarge?.copyWith(height: 1.45),
           bodyMedium: systemType.bodyMedium?.copyWith(height: 1.45),
@@ -297,6 +298,10 @@ abstract final class AppTheme {
           ),
         )
         .apply(bodyColor: semantic.textPrimary, displayColor: semantic.navy);
+    final fieldShape = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(Studio.fieldRadius),
+      borderSide: BorderSide(color: semantic.border),
+    );
     final actionStyle = ButtonStyle(
       minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
       shape: WidgetStatePropertyAll(
@@ -310,8 +315,45 @@ abstract final class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: semantic.background,
       textTheme: textTheme,
+      splashFactory: InkRipple.splashFactory,
+      elevatedButtonTheme: ElevatedButtonThemeData(style: actionStyle),
       filledButtonTheme: FilledButtonThemeData(style: actionStyle),
-      outlinedButtonTheme: OutlinedButtonThemeData(style: actionStyle),
+      popupMenuTheme: PopupMenuThemeData(
+        color: semantic.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 4,
+        shape: Studio.shape(semantic.border),
+      ),
+      chipTheme: ChipThemeData(
+        shape: const StadiumBorder(),
+        side: BorderSide(color: semantic.border),
+        backgroundColor: semantic.surface,
+        selectedColor: semantic.infoSoft,
+        checkmarkColor: semantic.blue,
+        labelStyle: textTheme.labelLarge?.copyWith(color: semantic.navy),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: semantic.blue,
+        linearTrackColor: semantic.surfaceElevated,
+        linearMinHeight: 6,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: semantic.surface,
+        indicatorColor: semantic.infoSoft,
+        selectedIconTheme: IconThemeData(color: semantic.blue),
+        unselectedIconTheme: IconThemeData(color: semantic.textMuted),
+        selectedLabelTextStyle: textTheme.labelMedium?.copyWith(
+          color: semantic.blue,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: actionStyle.copyWith(
+          side: WidgetStatePropertyAll(BorderSide(color: semantic.border)),
+          backgroundColor: WidgetStatePropertyAll(semantic.surface),
+        ),
+      ),
       textButtonTheme: TextButtonThemeData(style: actionStyle),
       dividerTheme: DividerThemeData(color: semantic.border, thickness: 1),
       snackBarTheme: SnackBarThemeData(
@@ -339,7 +381,14 @@ abstract final class AppTheme {
         foregroundColor: semantic.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
-        titleTextStyle: textTheme.titleLarge,
+        centerTitle: false,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: textTheme.titleLarge?.copyWith(
+          fontSize: 21,
+          letterSpacing: -.45,
+          fontWeight: FontWeight.w800,
+        ),
+        actionsIconTheme: IconThemeData(color: semantic.blue, size: 23),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: semantic.surface,
@@ -347,16 +396,27 @@ abstract final class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        clipBehavior: Clip.antiAlias,
         backgroundColor: semantic.surface,
         surfaceTintColor: Colors.transparent,
       ),
       navigationBarTheme: NavigationBarThemeData(
+        height: 72,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
         backgroundColor: semantic.surface,
         indicatorColor: semantic.infoSoft,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
           return TextStyle(
-            fontSize: 12,
+            fontSize: 11,
+            letterSpacing: -.25,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
             color: isSelected ? semantic.blue : semantic.textMuted,
           );
@@ -378,22 +438,31 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: semantic.surfaceElevated,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: semantic.border),
+        fillColor: Color.alphaBlend(
+          semantic.blue.withValues(alpha: .035),
+          semantic.surface,
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: semantic.border),
+        errorMaxLines: 4,
+        floatingLabelStyle: TextStyle(
+          color: semantic.blue,
+          fontWeight: FontWeight.w600,
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: semantic.blue, width: 1.6),
+        prefixIconColor: semantic.textSecondary,
+        suffixIconColor: semantic.textSecondary,
+        border: fieldShape,
+        enabledBorder: fieldShape,
+        focusedBorder: fieldShape.copyWith(
+          borderSide: BorderSide(color: semantic.blue, width: 1.7),
+        ),
+        errorBorder: fieldShape.copyWith(
+          borderSide: BorderSide(color: semantic.danger),
+        ),
+        focusedErrorBorder: fieldShape.copyWith(
+          borderSide: BorderSide(color: semantic.danger, width: 1.7),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
-          vertical: 12,
+          vertical: 15,
         ),
       ),
     );
@@ -404,7 +473,7 @@ abstract final class AppTheme {
     BoxShadow(
       color: context.semanticColors.shadowColor,
       blurRadius: 16,
-      offset: const Offset(0, 6),
+      offset: const Offset(0, 3),
     ),
   ];
 
@@ -412,7 +481,39 @@ abstract final class AppTheme {
     BoxShadow(
       color: AppColors.navy.withValues(alpha: 0.05),
       blurRadius: 16,
-      offset: const Offset(0, 6),
+      offset: const Offset(0, 3),
     ),
   ];
+}
+
+abstract final class Studio {
+  static const fieldRadius = 14.0;
+  static const radius = 20.0;
+  static const inset = 16.0;
+  static const ink = Color(0xFF171E48);
+  static const paper = Colors.white;
+
+  static RoundedRectangleBorder shape(Color border) => RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(radius),
+    side: BorderSide(color: border),
+  );
+
+  static BoxDecoration panel(BuildContext context, {Color? accent}) {
+    final c = context.semanticColors;
+    return BoxDecoration(
+      color: c.surface,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(
+        color: accent == null
+            ? c.border
+            : Color.alphaBlend(accent.withValues(alpha: .35), c.border),
+      ),
+      boxShadow: AppTheme.shadowFor(context),
+    );
+  }
+
+  static Duration motion(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : const Duration(milliseconds: 220);
 }

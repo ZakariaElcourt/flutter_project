@@ -14,6 +14,59 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  testWidgets('mobile export menu exposes both CSVs and PDF', (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final client = _client(responseFor: _normalResponse);
+    addTearDown(client.close);
+    await tester.pumpWidget(_app(FastApiStatisticsRepository(client: client)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Exporter les données'));
+    await tester.pumpAndSettle();
+    expect(find.text('Exporter les notes'), findsOneWidget);
+    expect(find.text('Exporter les statistiques'), findsOneWidget);
+    expect(find.text('Exporter les notes et statistiques en PDF'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Mes statistiques'), findsOneWidget);
+  });
+
+  testWidgets('deleted module restores the statistics filters', (tester) async {
+    var removed = false;
+    final requests = <http.Request>[];
+    final client = _client(
+      requests: requests,
+      responseFor: (request) {
+        if (removed && request.url.queryParameters['module_id'] == '1') {
+          return http.Response('{"detail":"Module introuvable"}', 404);
+        }
+        if (removed && request.url.path == '/statistics/modules') {
+          return http.Response(jsonEncode([_algebra()]), 200);
+        }
+        return _normalResponse(request);
+      },
+    );
+    addTearDown(client.close);
+    final repository = FastApiStatisticsRepository(client: client);
+    await tester.pumpWidget(_app(repository));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('7 jours'));
+    await tester.pumpAndSettle();
+    final filter = find.byType(DropdownButtonFormField<String?>);
+    await tester.tap(filter);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Deep Learning').last);
+    await tester.pumpAndSettle();
+    removed = true;
+    await tester.pumpWidget(_app(repository, refreshToken: 1));
+    await tester.pumpAndSettle();
+    expect(filter, findsOneWidget);
+    expect(requests.last.url.queryParameters['module_id'], isNull);
+    expect(requests.last.url.queryParameters['start_date'], isNotNull);
+  });
+
   testWidgets('affiche les statistiques API et recharge les filtres', (
     WidgetTester tester,
   ) async {
@@ -240,13 +293,13 @@ void main() {
   });
 }
 
-Widget _app(StatisticsRepository repository) {
+Widget _app(StatisticsRepository repository, {int refreshToken = 0}) {
   return MaterialApp(
     locale: const Locale('fr'),
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     theme: AppTheme.lightTheme,
-    home: StatisticsScreen(repository: repository),
+    home: StatisticsScreen(repository: repository, refreshToken: refreshToken),
   );
 }
 

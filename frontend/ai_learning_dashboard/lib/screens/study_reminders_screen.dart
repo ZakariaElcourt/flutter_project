@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../widgets/studio_surface.dart';
 import '../services/study_reminder_service.dart';
 
 class StudyRemindersScreen extends StatefulWidget {
@@ -118,25 +119,59 @@ class _StudyRemindersScreenState extends State<StudyRemindersScreen> {
           }
           final entries = snapshot.data!;
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 108),
             children: [
-              if (!widget.notificationsEnabled)
-                Text(labels.remindersDisabled)
-              else if (entries.isEmpty)
-                Text(labels.remindersEmpty),
-              for (final entry in entries)
-                ListTile(
-                  leading: const Icon(Icons.notifications_outlined),
-                  title: Text(
-                    labels.dateRangeReminder(
-                      dates.formatMediumDate(entry.date),
-                      dates.formatTimeOfDay(TimeOfDay.fromDateTime(entry.date)),
-                    ),
+              if (!widget.notificationsEnabled || entries.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 40,
+                    horizontal: 16,
                   ),
-                  trailing: IconButton(
-                    tooltip: labels.remindersCancel,
-                    onPressed: _busy ? null : () => _cancel(entry.id),
-                    icon: const Icon(Icons.notifications_off_outlined),
+                  child: Column(
+                    children: [
+                      StudioIcon(
+                        widget.notificationsEnabled
+                            ? Icons.alarm_add_rounded
+                            : Icons.notifications_off_outlined,
+                        size: 62,
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        widget.notificationsEnabled
+                            ? labels.remindersEmpty
+                            : labels.remindersDisabled,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ],
+                  ),
+                ),
+              for (final entry in entries)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Card(
+                    child: ListTile(
+                      contentPadding: const EdgeInsetsDirectional.only(
+                        start: 14,
+                        end: 6,
+                        top: 6,
+                        bottom: 6,
+                      ),
+                      leading: const StudioIcon(Icons.notifications_outlined),
+                      title: Text(
+                        labels.dateRangeReminder(
+                          dates.formatMediumDate(entry.date),
+                          dates.formatTimeOfDay(
+                            TimeOfDay.fromDateTime(entry.date),
+                          ),
+                        ),
+                      ),
+                      trailing: IconButton(
+                        tooltip: labels.remindersCancel,
+                        onPressed: _busy ? null : () => _cancel(entry.id),
+                        icon: const Icon(Icons.notifications_off_outlined),
+                      ),
+                    ),
                   ),
                 ),
             ],

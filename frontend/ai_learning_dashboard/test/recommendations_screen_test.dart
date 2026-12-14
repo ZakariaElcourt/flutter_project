@@ -27,10 +27,17 @@ void main() {
         _app(client, _MemoryModuleDetailsRepository(), locale: locale),
       );
       await tester.pumpAndSettle();
+      expect(
+        find.text(switch (language) {
+          'ar' => 'نتيجة توضيحية · نصيحة تستند إلى قواعد تربوية',
+          _ => 'Illustrative result · Advice based on educational rules',
+        }),
+        findsOneWidget,
+      );
       expect(find.text(copy.recommendationTitlePerformance), findsOneWidget);
       expect(find.textContaining('La moyenne réelle'), findsNothing);
       final reasonPrefix = copy
-          .recommendationReasonBelowTen('NUMBER')
+          .recommendationReasonBelowTwelve('NUMBER')
           .split('NUMBER')
           .first;
       expect(find.textContaining(reasonPrefix), findsOneWidget);
@@ -46,6 +53,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Recommandations pédagogiques'), findsOneWidget);
+    expect(
+      find.text(
+        'Résultat illustratif · Conseil fondé sur des règles pédagogiques',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Simulation locale'), findsNothing);
     expect(find.text('2 recommandation(s)'), findsOneWidget);
     expect(find.text('Élevée · 1'), findsOneWidget);
     expect(find.text('Info · 1'), findsOneWidget);
@@ -105,7 +119,10 @@ void main() {
     WidgetTester tester,
   ) async {
     final moduleDetailsRepository = _MemoryModuleDetailsRepository();
-    final client = _client((request) async => _responseFor(request));
+    var corrected = false;
+    final client = _client(
+      (request) async => _responseFor(request, empty: corrected),
+    );
     addTearDown(client.close);
 
     await tester.pumpWidget(_app(client, moduleDetailsRepository));
@@ -120,6 +137,24 @@ void main() {
     expect(moduleDetailsRepository.requestedModuleId, '4');
     expect(find.text('Détails du module'), findsOneWidget);
     expect(find.text('Algorithmes Avancés'), findsOneWidget);
+    corrected = true;
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('0 recommandation(s)'), findsOneWidget);
+    expect(find.text('Renforcer les acquis'), findsNothing);
+  });
+
+  testWidgets('un compte sans module indique comment démarrer', (tester) async {
+    final client = _client(
+      (request) async => request.url.path == '/modules/'
+          ? http.Response('[]', 200)
+          : _responseFor(request, empty: true),
+    );
+    addTearDown(client.close);
+    await tester.pumpWidget(_app(client, _MemoryModuleDetailsRepository()));
+    await tester.pumpAndSettle();
+    expect(find.text('Aucun module enregistré'), findsWidgets);
+    expect(find.text('Aucun conseil prioritaire'), findsNothing);
   });
 
   testWidgets('une réponse vide affiche les compteurs API et un état vide', (
@@ -134,10 +169,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('0 recommandation(s)'), findsOneWidget);
-    expect(
-      find.text('Aucune recommandation pour cette sélection'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Résultat illustratif'), findsOneWidget);
+    expect(find.text('Aucun conseil prioritaire'), findsOneWidget);
     expect(find.text('Renforcer les acquis'), findsNothing);
   });
 
@@ -169,8 +202,10 @@ void main() {
       findsOneWidget,
     );
 
+    expect(find.textContaining('Résultat illustratif'), findsNothing);
     await tester.tap(find.text('Réessayer'));
     await tester.pumpAndSettle();
+    expect(find.textContaining('Résultat illustratif'), findsOneWidget);
 
     expect(find.text('Renforcer les acquis'), findsOneWidget);
     expect(recommendationRequests, 2);
@@ -281,7 +316,7 @@ Map<String, dynamic> _highRecommendation() {
     'title': 'Renforcer les acquis',
     'message': 'Révisez les chapitres concernés.',
     'reasons': ['La moyenne réelle est de 8.50/20.'],
-    'reason_codes': ['BELOW_TEN'],
+    'reason_codes': ['BELOW_TWELVE'],
     'average': 8.5,
     'trend': -2,
     'generated_at': '2026-12-09T00:30:00Z',

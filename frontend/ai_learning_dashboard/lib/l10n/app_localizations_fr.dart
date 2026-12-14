@@ -167,7 +167,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get modulesTitle => 'Mes modules';
 
   @override
-  String get modulesSearchHint => 'Rechercher un module (nom ou code)...';
+  String get modulesSearchHint => 'Nom ou code du module';
 
   @override
   String get modulesAdd => 'Ajouter un module';
@@ -557,7 +557,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get assessmentScoreRange => 'Entre 0 et 20';
 
   @override
-  String get assessmentStudyMinutesLabel => 'Étude (minutes)';
+  String get assessmentStudyMinutesLabel => 'Durée d\'étude (minutes)';
 
   @override
   String get assessmentNonNegativeInteger => 'Entier positif ou nul';
@@ -1136,12 +1136,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get aiLoadErrorTitle => 'Impossible de charger les résultats IA';
 
   @override
-  String get recommendationsSimulationBadge =>
-      'Simulation locale · résultat illustratif';
+  String get recommendationsRulesBadge =>
+      'Résultat illustratif · Conseil fondé sur des règles pédagogiques';
 
   @override
   String get recommendationsExplanation =>
-      'Les priorités, motifs et actions proviennent de règles pédagogiques simples (moyenne sous 10/20, tendance en baisse). Ils ne constituent pas un diagnostic des capacités de l\'étudiant.';
+      'Les priorités, motifs et actions proviennent de règles pédagogiques simples (moyenne sous 12/20, tendance en baisse). Ils ne constituent pas un diagnostic des capacités de l\'étudiant.';
 
   @override
   String recommendationsCount(int count) {
@@ -1287,11 +1287,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Une seule évaluation dans la période.';
 
   @override
-  String recommendationReasonBelowTen(String score) {
-    return 'La moyenne de $score/20 est inférieure à 10/20.';
-  }
-
-  @override
   String recommendationReasonBelowTwelve(String score) {
     return 'La moyenne de $score/20 est inférieure à 12/20.';
   }
@@ -1381,7 +1376,28 @@ class AppLocalizationsFr extends AppLocalizations {
       'Sélectionnez un module pour afficher ses notes.';
 
   @override
-  String get offlineSnapshot => 'Hors connexion · dernières données consultées';
+  String get offlineSnapshot =>
+      'Hors connexion · Lecture seule. Le serveur est nécessaire pour enregistrer les modifications.';
+
+  @override
+  String get offlineLastSync => 'Dernière actualisation partielle';
+
+  @override
+  String get offlineUnknownSync => 'Date de synchronisation inconnue';
+
+  @override
+  String get offlineLogin =>
+      'Impossible de se connecter. Le serveur doit être accessible pour vérifier vos identifiants. Réessayez lorsque la connexion est rétablie.';
+
+  @override
+  String get weakModuleReason => 'À retravailler · Moyenne inférieure à 12/20';
+
+  @override
+  String get noPriorityTitle => 'Aucun conseil prioritaire';
+
+  @override
+  String get noPriorityBody =>
+      'Les notes de cette sélection sont stables ou en hausse. Aucun seuil de révision n’est atteint.';
 
   @override
   String get remindersTitle => 'Rappels de révision';
@@ -1446,4 +1462,174 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get statisticsCompareSelect => 'Sélectionnez les modules à comparer.';
+
+  @override
+  String get studentInsightsTitle => 'Mes analyses intelligentes';
+
+  @override
+  String get studentInsightsPriorities => 'Mes priorités de révision';
+
+  @override
+  String get studentInsightsPerformance => 'Mes prochaines performances';
+
+  @override
+  String get studentInsightsProfile => 'Mon profil d’apprentissage';
+
+  @override
+  String get studentInsightsAdvice => 'Mes conseils personnalisés';
+
+  @override
+  String get studentInsightsLoadError =>
+      'Impossible de charger tes analyses pour le moment.';
+
+  @override
+  String get studentInsightsNoModules => 'Ajoute un module pour commencer.';
+
+  @override
+  String get studentInsightsNoGrades =>
+      'Aucune note enregistrée pour le moment.';
+
+  @override
+  String get studentInsightsNeedMoreGrades =>
+      'Il faut au moins deux notes dans un module pour en tirer une indication.';
+
+  @override
+  String get studentInsightsPriorityNote =>
+      'Un repère pour organiser tes révisions, pas une prédiction d’échec.';
+
+  @override
+  String get studentInsightsPriorityHigh => 'Priorité élevée';
+
+  @override
+  String get studentInsightsPriorityMedium => 'Priorité moyenne';
+
+  @override
+  String get studentInsightsPriorityLow => 'Priorité faible';
+
+  @override
+  String studentInsightsCurrentAverage(String value) {
+    return 'Moyenne actuelle : $value';
+  }
+
+  @override
+  String get studentInsightsHighExplanation =>
+      'Ce module mérite de passer en premier dans ton planning.';
+
+  @override
+  String get studentInsightsMediumExplanation =>
+      'Ce module mérite un créneau de révision dans ton planning.';
+
+  @override
+  String get studentInsightsLowExplanation =>
+      'Ce module peut passer après tes autres priorités.';
+
+  @override
+  String get studentInsightsHighAdvice =>
+      'Reprends les notions les moins maîtrisées et refais un exercice corrigé.';
+
+  @override
+  String get studentInsightsMediumAdvice =>
+      'Prévois une séance courte et vérifie tes acquis avec quelques exercices.';
+
+  @override
+  String get studentInsightsLowAdvice =>
+      'Entretiens tes acquis avec un rappel régulier.';
+
+  @override
+  String get studentInsightsNextGrade => 'Prochaine note estimée';
+
+  @override
+  String get studentInsightsEstimate => 'Une estimation, pas une note acquise.';
+
+  @override
+  String get studentInsightsPredictionError =>
+      'Impossible de charger l’estimation pour ce module.';
+
+  @override
+  String get studentInsightsPredictionUnavailable =>
+      'Aucune estimation disponible pour ce module.';
+
+  @override
+  String get studentInsightsRecentGrades =>
+      'Dernières notes, de la plus ancienne à la plus récente';
+
+  @override
+  String get studentInsightsTrendStable => 'La dernière note est stable.';
+
+  @override
+  String studentInsightsTrendUp(String value) {
+    return 'Évolution de la dernière note : +$value sur 20.';
+  }
+
+  @override
+  String studentInsightsTrendDown(String value) {
+    return 'Évolution de la dernière note : −$value sur 20.';
+  }
+
+  @override
+  String get studentInsightsSimilarModules =>
+      'Tes résultats et ton rythme sont trop proches pour former des groupes distincts.';
+
+  @override
+  String get studentInsightsNeedMoreModules =>
+      'Renseigne des notes dans plusieurs modules pour comparer leurs profils.';
+
+  @override
+  String get studentInsightsProfileNote =>
+      'Les groupes rapprochent les modules au profil similaire. Ils ne jugent pas tes capacités.';
+
+  @override
+  String get studentInsightsNoSessions =>
+      'Aucune séance d’étude enregistrée pour ces modules.';
+
+  @override
+  String get studentInsightsGroupReview => 'Résultats à renforcer';
+
+  @override
+  String get studentInsightsGroupSolid => 'Résultats solides';
+
+  @override
+  String get studentInsightsGroupConsolidate => 'Résultats à consolider';
+
+  @override
+  String studentInsightsGroupAverage(String value) {
+    return 'Moyenne des modules : $value';
+  }
+
+  @override
+  String get studentInsightsGroupLowerStudy =>
+      'Moins de temps d’étude par évaluation que dans les autres groupes.';
+
+  @override
+  String get studentInsightsGroupHigherStudy =>
+      'Plus de temps d’étude par évaluation que dans les autres groupes.';
+
+  @override
+  String get studentInsightsGroupNoStudy =>
+      'Aucune séance enregistrée dans ce groupe.';
+
+  @override
+  String get studentInsightsGroupIntermediateStudy =>
+      'Le temps d’étude par évaluation se situe entre celui des autres groupes.';
+
+  @override
+  String get studentInsightsGroupComparableStudy =>
+      'Le temps d’étude par évaluation est proche de celui des autres groupes.';
+
+  @override
+  String get studentInsightsGroupLowerLabel => 'Moins d’étude par évaluation';
+
+  @override
+  String get studentInsightsGroupHigherLabel => 'Plus d’étude par évaluation';
+
+  @override
+  String get studentInsightsGroupNoStudyLabel => 'Sans séance enregistrée';
+
+  @override
+  String get studentInsightsAdviceError =>
+      'Impossible de charger tes conseils pour le moment.';
+
+  @override
+  String get studentInsightsNoAdvice =>
+      'Aucun conseil personnalisé à afficher pour le moment.';
 }

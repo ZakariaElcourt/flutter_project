@@ -59,6 +59,21 @@ def _module_payload(
     }
 
 
+def test_module_average_tracks_assessments_in_list_and_details(client: TestClient) -> None:
+    module_id = client.post("/modules/", json=_module_payload()).json()["id"]
+    assert client.get("/modules/").json()[0]["average"] is None
+    for score in (10, 17):
+        response = client.post("/assessments/", json={
+            "module_id": module_id, "title": f"Test {score}", "score": score,
+            "assessment_date": "2026-11-01", "study_duration": 15,
+        })
+        assert response.status_code == 201
+    assert client.get("/modules/").json()[0]["average"] == 13.5
+    assert client.get(f"/modules/{module_id}").json()["average"] == 13.5
+    assert client.delete(f"/assessments/{response.json()['id']}").status_code == 204
+    assert client.get("/modules/").json()[0]["average"] == 10
+
+
 def test_module_crud_lifecycle(client: TestClient) -> None:
     created = client.post("/modules/", json=_module_payload())
     assert created.status_code == 201
@@ -97,6 +112,29 @@ def test_missing_module_returns_404_for_read_update_and_delete(
     assert client.get("/modules/999").status_code == 404
     assert client.put("/modules/999", json={"name": "Absent"}).status_code == 404
     assert client.delete("/modules/999").status_code == 404
+
+
+@pytest.mark.parametrize("name,code", [
+    ("Réseaux mobiles", "RM2"),
+    ("  RÉSEAUX   mobiles ", "RM2"),
+    ("Autre module", "rm1"),
+])
+def test_duplicate_module_identity(client: TestClient, name: str, code: str) -> None:
+    original = _module_payload(name="Réseaux mobiles", code="RM1")
+    assert client.post("/modules/", json=original).status_code == 201
+    response = client.post("/modules/", json=_module_payload(name=name, code=code))
+    assert response.status_code == 409
+    assert len(client.get("/modules/").json()) == 1
+
+
+def test_duplicate_module_rename(client: TestClient) -> None:
+    first = client.post("/modules/", json=_module_payload()).json()
+    url = f"/modules/{first['id']}"
+    assert client.put(url, json={"name": "Algorithmes"}).status_code == 200
+    other = _module_payload(name="Analyse", code="AN1")
+    assert client.post("/modules/", json=other).status_code == 201
+    assert client.put(url, json={"name": "ANALYSE"}).status_code == 409
+    assert client.get(url).json()["name"] == "Algorithmes"
 
 
 def test_duplicate_module_code_returns_409(client: TestClient) -> None:

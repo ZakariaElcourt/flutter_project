@@ -282,6 +282,8 @@ class ClusterProfileModel {
     required this.totalStudyMinutes,
     required this.assessmentCount,
     required this.scoreStd,
+    this.performance,
+    this.studyPattern,
   });
 
   final int clusterId;
@@ -291,6 +293,8 @@ class ClusterProfileModel {
   final double totalStudyMinutes;
   final double assessmentCount;
   final double scoreStd;
+  final String? performance;
+  final String? studyPattern;
 
   factory ClusterProfileModel.fromJson(JsonMap json) {
     return ClusterProfileModel(
@@ -301,6 +305,8 @@ class ClusterProfileModel {
       totalStudyMinutes: readJsonDouble(json, 'total_study_minutes'),
       assessmentCount: readJsonDouble(json, 'assessment_count'),
       scoreStd: readJsonDouble(json, 'score_std'),
+      performance: readNullableJsonString(json, 'performance'),
+      studyPattern: readNullableJsonString(json, 'study_pattern'),
     );
   }
 }
@@ -339,12 +345,16 @@ class KMeansModel {
     required this.explanation,
     required this.dataSource,
     this.clusterCount,
+    this.reason,
+    this.hasStudySessions,
   });
 
   final bool available;
   final String modelName;
   final int trainingSampleCount;
   final int? clusterCount;
+  final String? reason;
+  final bool? hasStudySessions;
   final Map<String, double> metrics;
   final List<ModuleClusterModel> modules;
   final List<ClusterProfileModel> profiles;
@@ -363,11 +373,53 @@ class KMeansModel {
       modelName: readJsonString(json, 'model_name'),
       trainingSampleCount: readJsonInt(json, 'training_sample_count'),
       clusterCount: (clusterCount as num?)?.toInt(),
+      reason: readNullableJsonString(json, 'reason'),
+      hasStudySessions: json['has_study_sessions'] as bool?,
       metrics: _readMetrics(json, 'metrics'),
       modules: readJsonList(json, 'modules', ModuleClusterModel.fromJson),
       profiles: readJsonList(json, 'profiles', ClusterProfileModel.fromJson),
       explanation: readJsonString(json, 'explanation'),
       dataSource: readJsonString(json, 'data_source'),
+    );
+  }
+}
+
+class ModuleObservationModel {
+  const ModuleObservationModel({
+    required this.moduleId,
+    required this.moduleName,
+    required this.averageScore,
+    required this.trend,
+    required this.totalStudyMinutes,
+    required this.recentScores,
+    this.studySessionCount,
+  });
+
+  final int moduleId;
+  final String moduleName;
+  final double? averageScore;
+  final double? trend;
+  final double totalStudyMinutes;
+  final List<double> recentScores;
+  final int? studySessionCount;
+
+  factory ModuleObservationModel.fromJson(JsonMap json) {
+    final scores = json['recent_scores'];
+    if (scores is! List || scores.any((value) => value is! num)) {
+      throw const FormatException('Expected numeric recent scores.');
+    }
+    return ModuleObservationModel(
+      moduleId: readJsonInt(json, 'module_id'),
+      moduleName: readJsonString(json, 'module_name'),
+      averageScore: readNullableJsonDouble(json, 'average_score'),
+      trend: readNullableJsonDouble(json, 'trend'),
+      totalStudyMinutes: readJsonDouble(json, 'total_study_minutes'),
+      studySessionCount: json['study_session_count'] == null
+          ? null
+          : readJsonInt(json, 'study_session_count'),
+      recentScores: List.unmodifiable(
+        scores.cast<num>().map((n) => n.toDouble()),
+      ),
     );
   }
 }
@@ -381,6 +433,7 @@ class AIInsightsModel {
     required this.regressionPredictions,
     required this.clusters,
     required this.limitations,
+    this.moduleObservations = const [],
   });
 
   final String dataSource;
@@ -389,6 +442,7 @@ class AIInsightsModel {
   final AIModelStatusModel linearRegression;
   final List<ScorePredictionModel> regressionPredictions;
   final KMeansModel clusters;
+  final List<ModuleObservationModel> moduleObservations;
   final List<String> limitations;
 
   factory AIInsightsModel.fromJson(JsonMap json) {
@@ -412,6 +466,13 @@ class AIInsightsModel {
         requireJsonMap(json['clusters'], context: 'clusters'),
       ),
       limitations: readJsonStringList(json, 'limitations'),
+      moduleObservations: json.containsKey('module_observations')
+          ? readJsonList(
+              json,
+              'module_observations',
+              ModuleObservationModel.fromJson,
+            )
+          : const [],
     );
   }
 }

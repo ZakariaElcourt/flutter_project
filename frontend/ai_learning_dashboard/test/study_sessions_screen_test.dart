@@ -10,6 +10,20 @@ import 'support/modules_test_fixtures.dart';
 import 'support/study_sessions_test_fixtures.dart';
 
 void main() {
+  test('deleted module clears the session filter on return', () async {
+    final modules = MemoryModulesRepository(modules: [testModule()]);
+    final controller = StudySessionsController(
+      repository: MemoryStudySessionsRepository(),
+      modulesRepository: modules,
+    );
+    addTearDown(controller.dispose);
+    await controller.load();
+    await controller.setModuleFilter('1');
+    await modules.deleteModule('1');
+    await controller.load();
+    expect(controller.selectedModuleId, isNull);
+  });
+
   testWidgets('keeps the period filter usable at 360px and larger text', (
     tester,
   ) async {

@@ -30,7 +30,9 @@ class AssessmentModel {
       title: readJsonString(json, 'title'),
       score: readJsonDouble(json, 'score'),
       assessmentDate: readJsonDateTime(json, 'assessment_date'),
-      studyDuration: readJsonInt(json, 'study_duration'),
+      studyDuration: json['study_duration'] == null
+          ? 0
+          : readJsonInt(json, 'study_duration'),
       notes: readNullableJsonString(json, 'notes'),
       createdAt: readNullableJsonDateTime(json, 'created_at'),
       moduleName: readNullableJsonString(json, 'module_name'),

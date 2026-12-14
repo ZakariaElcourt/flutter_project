@@ -8,6 +8,17 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  test('passes the API average to the module sort and detail sheet', () async {
+    final client = _client((request) async {
+      final data = {..._moduleJson(), 'average': 13.5};
+      return http.Response(jsonEncode(request.url.path == '/modules/' ? [data] : data), 200);
+    });
+    addTearDown(client.close);
+    final repository = FastApiModulesRepository(client: client);
+    expect((await repository.fetchModules()).modules.single.average, 13.5);
+    expect((await repository.fetchModule('42')).average, 13.5);
+  });
+
   test(
     'Maps list and detail responses from FastAPI without fake statistics',
     () async {

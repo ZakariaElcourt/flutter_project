@@ -6,6 +6,9 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 PedagogicalPriority = Literal["HIGH", "MEDIUM", "LOW"]
+ClusterReason = Literal["no_grades", "insufficient_modules", "insufficient_variety"]
+ClusterPerformance = Literal["needs_review", "solid", "consolidate"]
+ClusterStudyPattern = Literal["unrecorded", "lower", "higher", "comparable", "intermediate"]
 
 
 class AIModelStatus(BaseModel):
@@ -108,6 +111,8 @@ class ClusterProfile(BaseModel):
     total_study_minutes: float
     assessment_count: float
     score_std: float
+    performance: ClusterPerformance | None = None
+    study_pattern: ClusterStudyPattern | None = None
 
 
 class ModuleCluster(BaseModel):
@@ -129,8 +134,22 @@ class KMeansResponse(BaseModel):
     metrics: dict[str, float] = Field(default_factory=dict)
     modules: list[ModuleCluster]
     profiles: list[ClusterProfile]
+    reason: ClusterReason | None = None
+    has_study_sessions: bool = False
     explanation: str
     data_source: str
+
+
+class ModuleObservation(BaseModel):
+    """Historique et indicateurs effectivement observés pour le compte actif."""
+
+    module_id: int
+    module_name: str
+    average_score: float | None
+    trend: float | None
+    total_study_minutes: int
+    study_session_count: int
+    recent_scores: list[float]
 
 
 class AIInsightsResponse(BaseModel):
@@ -142,4 +161,5 @@ class AIInsightsResponse(BaseModel):
     linear_regression: AIModelStatus
     regression_predictions: list[LinearRegressionPrediction]
     clusters: KMeansResponse
+    module_observations: list[ModuleObservation] = Field(default_factory=list)
     limitations: list[str]

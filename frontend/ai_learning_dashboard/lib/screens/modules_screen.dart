@@ -236,6 +236,8 @@ class _ModulesScreenState extends State<ModulesScreen> {
   void _openModuleDetails(AcademicModule module) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (context) => _ModuleDetailsSheetContent(
         module: module,
@@ -246,9 +248,9 @@ class _ModulesScreenState extends State<ModulesScreen> {
         },
         onOpenFullDetails: widget.moduleDetailsRepository == null
             ? null
-            : (details) {
+            : (details) async {
                 Navigator.of(context).pop();
-                Navigator.of(context).push(
+                await Navigator.of(context).push<void>(
                   MaterialPageRoute<void>(
                     builder: (context) => ModuleDetailsScreen(
                       moduleId: details.id,
@@ -256,6 +258,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
                     ),
                   ),
                 );
+                if (mounted) await _controller.loadModules();
               },
       ),
     );
@@ -477,7 +480,12 @@ class _ModuleSortMenu extends StatelessWidget {
       tooltip: label,
       initialValue: value,
       onSelected: onChanged,
-      icon: const Icon(Icons.sort_rounded),
+      icon: Icon(
+        Icons.sort_rounded,
+        color: value == _ModuleSort.defaultOrder
+            ? context.semanticColors.textSecondary
+            : context.semanticColors.blue,
+      ),
       itemBuilder: (context) => [
         for (final (sort, title) in [
           (_ModuleSort.defaultOrder, initial),
@@ -522,7 +530,10 @@ class _ModuleSearchBar extends StatelessWidget {
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
           hintText: context.l10n.modulesSearchHint,
-          hintStyle: TextStyle(color: context.semanticColors.textMuted),
+          hintStyle: TextStyle(
+            color: context.semanticColors.textMuted,
+            fontSize: 14,
+          ),
           fillColor: context.semanticColors.surface,
           prefixIcon: Icon(
             Icons.search_rounded,
@@ -891,7 +902,7 @@ class _ModulesErrorView extends StatelessWidget {
               FilledButton.icon(
                 onPressed: onRetry,
                 style: FilledButton.styleFrom(
-                  backgroundColor: context.semanticColors.navy,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 14,
@@ -1129,7 +1140,9 @@ class _ModuleFormBottomSheetState extends State<_ModuleFormBottomSheet> {
                             child: FilledButton(
                               onPressed: mutating ? null : _submit,
                               style: FilledButton.styleFrom(
-                                backgroundColor: context.semanticColors.navy,
+                                backgroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .primary,
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 14,
                                 ),
@@ -1138,12 +1151,14 @@ class _ModuleFormBottomSheetState extends State<_ModuleFormBottomSheet> {
                                 ),
                               ),
                               child: mutating
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       width: 18,
                                       height: 18,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.white,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onPrimary,
                                       ),
                                     )
                                   : Text(
@@ -1285,7 +1300,7 @@ class _ModuleDetailsBottomSheet extends StatelessWidget {
             FilledButton.icon(
               onPressed: onEdit,
               style: FilledButton.styleFrom(
-                backgroundColor: context.semanticColors.navy,
+                backgroundColor: Theme.of(context).colorScheme.primary,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),

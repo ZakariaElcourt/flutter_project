@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/studio_surface.dart';
+
 import '../controllers/study_sessions_controller.dart';
 import '../l10n/l10n.dart';
 import '../models/api/study_session_model.dart';
@@ -417,18 +419,14 @@ class _StudySummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = context.semanticColors;
+
     final days = switch (Localizations.localeOf(context).languageCode) {
-      'fr' => '$activeDays jour(s) étudié(s)',
+      'fr' => activeDays == 1 ? '1 jour étudié' : '$activeDays jours étudiés',
       'ar' => '$activeDays أيام دراسة',
       _ => '$activeDays active study days',
     };
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border.all(color: colors.border),
-        borderRadius: BorderRadius.circular(22),
-      ),
+    return StudioBanner(
+      padding: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Row(
@@ -436,12 +434,12 @@ class _StudySummaryCard extends StatelessWidget {
           children: [
             DecoratedBox(
               decoration: BoxDecoration(
-                color: colors.infoSoft,
+                color: Studio.paper.withValues(alpha: .16),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(10),
-                child: Icon(Icons.timer_outlined, color: colors.blue),
+                child: Icon(Icons.timer_outlined, color: Studio.paper),
               ),
             ),
             const SizedBox(width: 14),
@@ -452,14 +450,14 @@ class _StudySummaryCard extends StatelessWidget {
                   Text(
                     context.l10n.sessionsTotalTimeLabel,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.textSecondary,
+                      color: Studio.paper.withValues(alpha: .9),
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     context.l10n.sessionsMinutesValue(totalMinutes),
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: colors.navy,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: Studio.paper,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -473,7 +471,7 @@ class _StudySummaryCard extends StatelessWidget {
                         Text(
                           days,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.textSecondary,
+                            color: Studio.paper.withValues(alpha: .9),
                           ),
                         ),
                     ],
@@ -642,7 +640,7 @@ class _StudySessionCard extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 10),
+            const Divider(height: 22),
             Wrap(
               spacing: 16,
               runSpacing: 8,
@@ -652,7 +650,7 @@ class _StudySessionCard extends StatelessWidget {
                   label: _formatDate(session.sessionDate),
                 ),
                 _SessionMeta(
-                  icon: Icons.schedule_rounded,
+                  icon: Icons.timer_outlined,
                   label: '${session.durationMinutes} min',
                 ),
               ],

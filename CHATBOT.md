@@ -1,61 +1,31 @@
-# Assistant pédagogique RAG
+# Assistant pédagogique Gemini et RAG
 
-## Démonstration
+Le client Flutter envoie le JWT à FastAPI. Le backend vérifie le propriétaire de la conversation et garde l’historique, les documents et l’index dans une base séparée (`learning.chat.sqlite3` par défaut, configurable par `CHAT_DB_PATH`). L’assistant n’écrit pas dans les tables de notes ou de séances. Le démarrage FastAPI et le lancement Android sont décrits dans [README.md](README.md).
 
-1. Dans `backend`, installer les dépendances avec `.\venv\Scripts\python.exe -m pip install -r requirements.txt`.
-2. Dans backend/.env, définir API_GEMINI avec une clé Google AI Studio. Ne pas mettre cette clé dans Flutter ni dans Git.
-3. Redémarrer le backend puis l’application Flutter. Après connexion, ouvrir la bulle de l’assistant. Créer une conversation, importer un PDF texte et poser une question qui utilise un terme du PDF. Les citations montrent le fichier, la page et le passage retrouvé.
-4. Essayer « Quelle est ma moyenne ? » pour la base du compte connecté. Le serveur calcule la réponse en lecture seule et n’envoie pas ces résultats à Google. Les modules de démo existants restent disponibles.
+## Modes et confidentialité
 
-## Flux
+| Mode | Fonctionnement |
+|---|---|
+| **Auto** | Choisit le mode à partir de la question et du contexte disponible. Si l’intention est ambiguë, sélectionner explicitement le mode approprié. |
+| **Données étudiantes / hybride** | Calcule localement à partir du compte authentifié et, en hybride, des passages pertinents. Les chiffres académiques et ce contexte ne partent pas vers Google. |
+| **Document** | Extrait et indexe localement le texte, classe les passages et fournit des sources. Par défaut, les passages sont lus et restitués sans être envoyés à Gemini. Avec `CHAT_ALLOW_REMOTE_DOCUMENTS=1`, les passages sélectionnés peuvent être envoyés au fournisseur si la demande n’est pas reconnue comme privée. Activer cette option exclusivement pour des documents non confidentiels dont l’envoi est autorisé. |
+| **Général** | Gemini peut recevoir la question et les derniers échanges du même mode. Ne pas saisir de mots de passe, d’informations personnelles ou de documents confidentiels : le routage n’est pas un outil d’anonymisation. |
 
-```
-Flutter (JWT) -> FastAPI /chat -> conversation du compte
-                                  |-> fichier -> extraction -> passages -> vecteurs locaux -> SQLite
-                                  |-> question -> passages classés -> modèle -> réponse + références
-                                  |-> compte -> calculs FastAPI existants -> résultats en lecture seule
-```
+La clé se configure uniquement côté serveur dans le `.env` local sous `API_GEMINI` (alternative `GEMINI_API_KEY`). `GEMINI_MODEL` sélectionne le modèle; valeur par défaut `gemini-3.1-flash-lite`. Par défaut : température 0,2 et plafond de 1 024 tokens de sortie. Aucun réessai automatique; une réponse tronquée est signalée. Un échec documentaire peut déboucher sur l’affichage d’extraits trouvés, pas sur une citation fabriquée. Le backend démarre sans clé; le mode général nécessite un fournisseur configuré et joignable.
 
-L’index est vectoriel **lexical** : n-grammes de caractères hachés, puis score de similarité. Ce n’est ni un modèle d’embeddings sémantiques ni ChromaDB. L’import et l’indexation sont synchrones ; cinq fichiers maximum par conversation, cinq Mio par fichier. Formats : PDF texte, DOCX, TXT UTF-8, CSV UTF-8, XLSX et PPTX. Les sources hors PDF désignent une section, feuille ou diapositive, selon le format. Pas d’OCR. Le résumé prend des passages répartis dans le document, pas chaque ligne d’un document long. Si Gemini est indisponible, une question documentaire peut afficher les extraits réellement retrouvés plutôt qu’une réponse générée.
+## Documents et citations
 
-## Routes HTTP
+PDF texte, DOCX, TXT/CSV UTF-8, XLSX, PPTX; cinq documents par conversation, cinq Mio par fichier. L’index lexical est local (n-grammes de caractères hachés et classement de passages), sans ChromaDB ni modèle d’embeddings. Pas d’OCR : le texte d’un PDF scanné doit être rendu sélectionnable au préalable. L’indexation est synchrone; un résumé long ne couvre pas nécessairement chaque ligne. Une citation pointe la source et le passage : il faut encore vérifier que le passage appuie bien l’affirmation. Le texte des réponses académiques locales est principalement en français.
 
-- `GET/POST /chat/conversations`
-- `GET/PATCH/PUT/DELETE /chat/conversations/{id}`
-- `POST /chat/conversations/{id}/messages`: `question` et `mode` (auto/general/document/student/hybrid)
-- `POST /chat/conversations/{id}/documents`: champ multipart `file`
-- `DELETE /chat/conversations/{id}/documents/{document_id}`
+Routes sous le préfixe API : `/chat/conversations`, ses sous-routes `/messages` et `/documents`. Code : `app/api/chat.py`, `app/services/chat_*` et `lib/screens/assistant_chat_sheet.dart`.
 
-## Configuration du fournisseur
+## Démo sans appel réel
 
-Gemini est l'unique fournisseur de génération. Sa clé se lit depuis API_GEMINI (ou GEMINI_API_KEY). GEMINI_MODEL configure le modèle, par défaut gemini-3.1-flash-lite. Les variables LLM_TEMPERATURE, LLM_MAX_TOKENS et LLM_TIMEOUT restent réglables. Ollama n'est plus utilisé. Les chiffres académiques automatiques ne sont jamais envoyés à Gemini. L'envoi des extraits documentaires est désactivé par défaut ; activer CHAT_ALLOW_REMOTE_DOCUMENTS=1 seulement pour des documents dont l'envoi à Google est autorisé. Sinon, le chatbot montre des extraits retrouvés localement. La question saisie est envoyée lorsque le mode utilise Gemini.
+1. Laisser `CHAT_ALLOW_REMOTE_DOCUMENTS=0` et démarrer FastAPI puis Flutter.
+2. Créer une conversation, importer un TXT synthétique contenant « Le projet Orion coûte 70 euros », choisir Document et poser « Combien coûte Orion ? ». Ouvrir la citation.
+3. Poser « Qui est le fondateur d’Orion selon le document ? ». S’il n’est pas mentionné, l’assistant indique l’absence au lieu d’inventer.
+4. En mode étudiant, demander « Quelle est ma moyenne ? » avec un compte de démo. Aucun appel Gemini n’est nécessaire pour ce parcours. « Pourquoi le ciel est-il bleu ? » en mode général nécessite Gemini : ne pas l’utiliser dans une démo strictement hors ligne.
 
-Les conversations, messages, documents et vecteurs sont dans une base SQLite privée séparée (`learning.chat.sqlite3` par défaut selon le nom de la base académique ; surcharge via `CHAT_DB_PATH`). Pas de migration Alembic ni de modification des tables de notes. L’accès passe par JWT, puis par une vérification d’appartenance. Supprimer une conversation supprime ses sources et ses messages.
+## Vérifications antérieures
 
-## Limites et suites
-
-- Must have avant usage hors démo : contrôler les erreurs du fournisseur choisi et les quotas, et tester sur l’appareil de présentation.
-- Should have : embeddings sémantiques, tests documentaires plus étendus, résumé de conversations longues et meilleure détection des intentions.
-- Nice to have : streaming/arrêt de génération, OCR et aperçu des documents.
-
-## Contrôles exécutés
-
-- Pytest : 138 tests et 2 sous-tests réussis ; les 2 tests chat ont aussi été rejoués après le réglage final de la recherche.
-- Flutter : analyse ciblée sans remarque ; 17 tests ciblés réussis (transport simulé pour le widget).
-- Essai de génération réel sur une base isolée : PDF contenant un passage du README technique, recherche de la route de santé, avant le passage à Gemini, réponse Ollama indiquant `/health` avec citation de la page 1. Historique vérifié après redémarrage. À froid, Ollama a dépassé le délai; les vrais extraits ont été affichés à la place.
-- Côté application, les chiffres du chatbot ont été comparés au tableau de bord avec lecture seule de SQLite; aucun chiffre de compte n’est inclus dans ce rapport. Aucun nouveau module, profil, séance ou note de démonstration ajouté.
-- Extraction vérifiée sur de petits exemples de contrôle pour DOCX, XLSX, PPTX, TXT et CSV. Gemini et téléphone physique non testés.
-
-### Fichiers principaux
-
-Backend : `backend/app/api/chat.py`, `backend/app/services/chat_documents.py`, `chat_storage.py`, `chat_provider.py`, `backend/tests/test_chat.py`. Le routeur est enregistré dans `app/main.py`; pypdf est déclaré dans `requirements.txt`.
-
-Flutter : `lib/main.dart`, `lib/screens/assistant_chat_sheet.dart`, `lib/services/chat_repository.dart`, `lib/core/network/api_client.dart` et `test/assistant_chat_test.dart`.
-
-## Questions sur le compte connecté
-
-Le mode Auto reconnaît les questions sur le compte. Le mode « Données étudiantes » force une réponse locale si la demande est ambiguë. Exemples : « Quel est mon profil ? », « Mes préférences », « Mes modules », « Mes notes en Vision artificielle », « Mes séances cette semaine », « Ma moyenne en Deep Learning », « Mes recommandations » ou « Mes prédictions ».
-
-Pour filtrer : citer le nom ou le code du module et une période, par exemple « Mes notes du 2026-12-01 au 2026-12-10 ». Pour de longues listes : écrire « page 2 » dans la même conversation. « Détail de mes notes » affiche aussi les commentaires. Les résultats IA dépendent des modèles disponibles et restent des estimations ; un filtre de dates ne recalcule pas ces modèles.
-
-Le backend lit uniquement les lignes du compte authentifié. Aucun accès aux mots de passe, clés ou autres comptes ; aucune modification des données scolaires. Les conversations elles-mêmes sont mémorisées dans la base privée du chat. Les échanges académiques et hybrides restent locaux même si l’envoi d’extraits purement documentaires à Gemini a été activé. Les réglages d’affichage stockés uniquement sur l’appareil ne font pas partie de la base côté serveur.
+Le 13 décembre, trois appels explicitement autorisés sur Orion ont confirmé les deux formulations du prix (70 € avec citation), le passage en général sans extrait pour le ciel bleu, et une réponse locale sans appel pour le fondateur absent. Le fonctionnement du chatbot sur Android a ensuite été confirmé. La stabilisation du rendu n’a exécuté **aucun nouvel appel Gemini réel** et ne modifie pas le RAG. Les tests du chat simulent le transport et utilisent des sources synthétiques.

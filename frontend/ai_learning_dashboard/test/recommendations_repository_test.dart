@@ -23,7 +23,7 @@ Map<String, dynamic> _recommendation({
     'category': category,
     'title': 'Renforcer les acquis',
     'message': 'Planifiez une révision ciblée avant la prochaine évaluation.',
-    'reasons': ['La moyenne actuelle est de 8.50/20, sous le seuil de 10/20.'],
+    'reasons': ['La moyenne actuelle est de 8.50/20, sous le seuil de 12/20.'],
     'average': average,
     'trend': trend,
     'generated_at': '2026-12-09T00:30:00Z',

@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/studio_surface.dart';
+
 import '../controllers/app_preferences_controller.dart';
 import '../controllers/settings_controller.dart';
 import '../core/config/api_config.dart';
@@ -274,31 +276,13 @@ class _SettingsIntroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.semanticColors;
     final type = Theme.of(context).textTheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [colors.infoSoft, colors.surface],
-          begin: AlignmentDirectional.centerStart,
-          end: AlignmentDirectional.centerEnd,
-        ),
-        border: Border.all(color: colors.border),
-        borderRadius: BorderRadius.circular(20),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Row(
           children: [
-            ExcludeSemantics(
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(Icons.manage_accounts_outlined, color: colors.blue),
-              ),
-            ),
+            const StudioIcon(Icons.manage_accounts_outlined),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -520,7 +504,7 @@ class _ProfileCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                IconButton(
+                IconButton.filledTonal(
                   tooltip: context.l10n.settingsEditProfile,
                   onPressed: isSaving ? null : onEdit,
                   icon: const Icon(Icons.edit_outlined),
@@ -555,10 +539,14 @@ class _ProfileAvatar extends StatelessWidget {
     final hasAvatar = avatarUrl != null && avatarUrl!.trim().isNotEmpty;
 
     return Container(
-      width: 48,
-      height: 48,
+      width: 60,
+      height: 60,
       decoration: BoxDecoration(
         color: context.semanticColors.infoSoft,
+        border: Border.all(
+          color: context.semanticColors.blue.withValues(alpha: .26),
+          width: 2,
+        ),
         shape: BoxShape.circle,
       ),
       clipBehavior: Clip.antiAlias,

@@ -41,6 +41,32 @@ Map<String, Object?> _tokenJson({String token = 'jwt-token-123'}) => {
 };
 
 void main() {
+  test(
+    'login distinguishes network failure from invalid credentials',
+    () async {
+      var offline = true;
+      final api = ApiClient(
+        client: MockClient((request) async {
+          if (offline) throw http.ClientException('offline', request.url);
+          return http.Response('{}', 401);
+        }),
+      );
+      addTearDown(api.close);
+      final auth = AuthController(
+        authService: AuthService(api),
+        tokenStorage: _InMemoryTokenStorage(),
+        apiClient: api,
+      );
+      addTearDown(auth.dispose);
+      await auth.initialize();
+      await auth.login(email: 'student@example.com', password: 'test');
+      expect(auth.loginOffline, isTrue);
+      offline = false;
+      await auth.login(email: 'student@example.com', password: 'test');
+      expect(auth.loginOffline, isFalse);
+    },
+  );
+
   test('startup without token sets unauthenticated', () async {
     final storage = _InMemoryTokenStorage();
     final apiClient = ApiClient(

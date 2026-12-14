@@ -9,6 +9,7 @@ import 'core/network/api_client.dart';
 import 'data/services/auth_service.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/l10n.dart';
+import 'screens/ai_home.dart';
 import 'screens/ai_insights_screen.dart';
 import 'screens/assistant_chat_sheet.dart';
 import 'screens/dashboard_screen.dart';
@@ -191,7 +192,22 @@ class _AiLearningDashboardAppState extends State<AiLearningDashboardApp> {
                           horizontal: 12,
                           vertical: 6,
                         ),
-                        child: Text(context.l10n.offlineSnapshot),
+                        child: ValueListenableBuilder<DateTime?>(
+                          valueListenable: _authController.lastDataSync,
+                          builder: (context, date, _) {
+                            final local = MaterialLocalizations.of(context);
+                            final sync = date == null
+                                ? context.l10n.offlineUnknownSync
+                                : '${context.l10n.offlineLastSync} · ${local.formatCompactDate(date)} ${local.formatTimeOfDay(TimeOfDay.fromDateTime(date))}';
+                            return Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                '${context.l10n.offlineSnapshot}\n$sync',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -299,7 +315,6 @@ class _AppNavigationShellState extends State<_AppNavigationShell> {
       onPreferencesSaved: widget.preferencesController.applySavedPreferences,
     );
     _dashboardController.loadDashboard();
-    _studySessionsController.load();
     _settingsController.load();
   }
 
@@ -339,7 +354,7 @@ class _AppNavigationShellState extends State<_AppNavigationShell> {
     setState(() => _selectedIndex = index);
   }
 
-  Future<void> _openAssistant() async {
+  Future<void> _openAssistant([String? draft]) async {
     if (_assistantOpening) return;
     _assistantOpening = true;
     try {
@@ -357,6 +372,7 @@ class _AppNavigationShellState extends State<_AppNavigationShell> {
           return AssistantChatSheet(
             repository: widget.chatRepository,
             initialConversation: _assistantConversation,
+            draft: draft,
             onConversationChanged: (id) {
               if (mounted) _assistantConversation = id;
             },
@@ -392,13 +408,15 @@ class _AppNavigationShellState extends State<_AppNavigationShell> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final assistant = Material(
-      elevation: 2,
-      color: colors.primaryContainer,
-      shape: const CircleBorder(),
+      elevation: 3,
+      shadowColor: colors.primary.withValues(alpha: .35),
+      color: colors.primary,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: IconButton(
         key: const ValueKey('assistant-chat-launcher'),
         tooltip: AssistantChatSheet.label(context),
-        color: colors.onPrimaryContainer,
+        color: colors.onPrimary,
+        padding: const EdgeInsets.all(14),
         onPressed: _openAssistant,
         icon: const Icon(Icons.auto_awesome),
       ),
@@ -432,10 +450,19 @@ class _AppNavigationShellState extends State<_AppNavigationShell> {
           repository: widget.statisticsRepository,
           refreshToken: _statisticsRefreshToken,
         ),
-        AiInsightsScreen(
-          repository: widget.aiInsightsRepository,
-          modulesRepository: widget.modulesRepository,
-          onOpenRecommendations: _openRecommendations,
+        AiHome(
+          onChat: _openAssistant,
+          onRecommendations: _openRecommendations,
+          onInsights: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => AiInsightsScreen(
+                repository: widget.aiInsightsRepository,
+                modulesRepository: widget.modulesRepository,
+                recommendationsRepository: widget.recommendationsRepository,
+                onOpenRecommendations: _openRecommendations,
+              ),
+            ),
+          ),
         ),
         SettingsScreen(
           controller: _settingsController,
@@ -475,7 +502,9 @@ class _AppNavigationShellState extends State<_AppNavigationShell> {
             ],
           ),
           floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
-          floatingActionButton: showRail ? null : assistant,
+          floatingActionButton: showRail || _selectedIndex == 4
+              ? null
+              : assistant,
           bottomNavigationBar: showRail
               ? null
               : AppBottomNav(

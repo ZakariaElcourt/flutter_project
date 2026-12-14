@@ -50,7 +50,7 @@
   "dashboardEmptyTitle": "Aucune donnée pour le moment",
   "dashboardEmptySubtitle": "Ajoutez un module et une première évaluation pour démarrer votre suivi.",
   "modulesTitle": "Mes modules",
-  "modulesSearchHint": "Rechercher un module (nom ou code)...",
+  "modulesSearchHint": "Nom ou code du module",
   "modulesAdd": "Ajouter un module",
   "modulesEdit": "Modifier le module",
   "modulesDeleteConfirmTitle": "Supprimer ce module ?",
@@ -220,7 +220,7 @@
   "assessmentTitleRequired": "Veuillez saisir un intitulé.",
   "assessmentScoreLabel": "Note (/ 20)",
   "assessmentScoreRange": "Entre 0 et 20",
-  "assessmentStudyMinutesLabel": "Étude (minutes)",
+  "assessmentStudyMinutesLabel": "Durée d'étude (minutes)",
   "assessmentNonNegativeInteger": "Entier positif ou nul",
   "assessmentDateLabel": "Date de l'évaluation",
   "assessmentSaveButton": "Enregistrer la note",
@@ -479,8 +479,8 @@
     }
   },
   "aiLoadErrorTitle": "Impossible de charger les résultats IA",
-  "recommendationsSimulationBadge": "Simulation locale · résultat illustratif",
-  "recommendationsExplanation": "Les priorités, motifs et actions proviennent de règles pédagogiques simples (moyenne sous 10/20, tendance en baisse). Ils ne constituent pas un diagnostic des capacités de l'étudiant.",
+  "recommendationsRulesBadge": "Résultat illustratif · Conseil fondé sur des règles pédagogiques",
+  "recommendationsExplanation": "Les priorités, motifs et actions proviennent de règles pédagogiques simples (moyenne sous 12/20, tendance en baisse). Ils ne constituent pas un diagnostic des capacités de l'étudiant.",
   "recommendationsCount": "{count} recommandation(s)",
   "@recommendationsCount": {
     "placeholders": {
@@ -540,7 +540,6 @@
   "recommendationActionOneGrade": "Ajoutez d’autres évaluations pour suivre votre progression.",
   "recommendationReasonNoGrades": "Aucune évaluation dans la période.",
   "recommendationReasonOneGrade": "Une seule évaluation dans la période.",
-  "recommendationReasonBelowTen": "La moyenne de {score}/20 est inférieure à 10/20.",
   "recommendationReasonBelowTwelve": "La moyenne de {score}/20 est inférieure à 12/20.",
   "recommendationReasonDecline": "La dernière note a baissé de {points} points.",
   "recommendationReasonProgress": "La moyenne est de {score}/20 et la tendance est stable ou positive.",
@@ -571,13 +570,6 @@
       },
       "sessions": {
         "type": "int"
-      }
-    }
-  },
-  "@recommendationReasonBelowTen": {
-    "placeholders": {
-      "score": {
-        "type": "String"
       }
     }
   },
@@ -626,7 +618,13 @@
   "csvSaved": "Fichier CSV enregistré.",
   "csvError": "Impossible d’enregistrer le fichier CSV.",
   "statisticsSelectSeries": "Sélectionnez un module pour afficher ses notes.",
-  "offlineSnapshot": "Hors connexion · dernières données consultées",
+  "offlineSnapshot": "Hors connexion · Lecture seule. Le serveur est nécessaire pour enregistrer les modifications.",
+  "offlineLastSync": "Dernière actualisation partielle",
+  "offlineUnknownSync": "Date de synchronisation inconnue",
+  "offlineLogin": "Impossible de se connecter. Le serveur doit être accessible pour vérifier vos identifiants. Réessayez lorsque la connexion est rétablie.",
+  "weakModuleReason": "À retravailler · Moyenne inférieure à 12/20",
+  "noPriorityTitle": "Aucun conseil prioritaire",
+  "noPriorityBody": "Les notes de cette sélection sont stables ou en hausse. Aucun seuil de révision n’est atteint.",
   "remindersTitle": "Rappels de révision",
   "remindersNotification": "Votre séance de révision est prévue maintenant.",
   "remindersAdd": "Planifier un rappel",
@@ -655,5 +653,79 @@
   "statisticsPdfSaved": "Rapport PDF enregistré.",
   "statisticsPdfError": "Impossible d’enregistrer le PDF.",
   "statisticsPdfGrades": "Notes",
-  "statisticsCompareSelect": "Sélectionnez les modules à comparer."
+  "statisticsCompareSelect": "Sélectionnez les modules à comparer.",
+  "studentInsightsTitle": "Mes analyses intelligentes",
+  "studentInsightsPriorities": "Mes priorités de révision",
+  "studentInsightsPerformance": "Mes prochaines performances",
+  "studentInsightsProfile": "Mon profil d’apprentissage",
+  "studentInsightsAdvice": "Mes conseils personnalisés",
+  "studentInsightsLoadError": "Impossible de charger tes analyses pour le moment.",
+  "studentInsightsNoModules": "Ajoute un module pour commencer.",
+  "studentInsightsNoGrades": "Aucune note enregistrée pour le moment.",
+  "studentInsightsNeedMoreGrades": "Il faut au moins deux notes dans un module pour en tirer une indication.",
+  "studentInsightsPriorityNote": "Un repère pour organiser tes révisions, pas une prédiction d’échec.",
+  "studentInsightsPriorityHigh": "Priorité élevée",
+  "studentInsightsPriorityMedium": "Priorité moyenne",
+  "studentInsightsPriorityLow": "Priorité faible",
+  "studentInsightsCurrentAverage": "Moyenne actuelle : {value}",
+  "@studentInsightsCurrentAverage": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "studentInsightsHighExplanation": "Ce module mérite de passer en premier dans ton planning.",
+  "studentInsightsMediumExplanation": "Ce module mérite un créneau de révision dans ton planning.",
+  "studentInsightsLowExplanation": "Ce module peut passer après tes autres priorités.",
+  "studentInsightsHighAdvice": "Reprends les notions les moins maîtrisées et refais un exercice corrigé.",
+  "studentInsightsMediumAdvice": "Prévois une séance courte et vérifie tes acquis avec quelques exercices.",
+  "studentInsightsLowAdvice": "Entretiens tes acquis avec un rappel régulier.",
+  "studentInsightsNextGrade": "Prochaine note estimée",
+  "studentInsightsEstimate": "Une estimation, pas une note acquise.",
+  "studentInsightsPredictionError": "Impossible de charger l’estimation pour ce module.",
+  "studentInsightsPredictionUnavailable": "Aucune estimation disponible pour ce module.",
+  "studentInsightsRecentGrades": "Dernières notes, de la plus ancienne à la plus récente",
+  "studentInsightsTrendStable": "La dernière note est stable.",
+  "studentInsightsTrendUp": "Évolution de la dernière note : +{value} sur 20.",
+  "@studentInsightsTrendUp": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "studentInsightsTrendDown": "Évolution de la dernière note : −{value} sur 20.",
+  "@studentInsightsTrendDown": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "studentInsightsSimilarModules": "Tes résultats et ton rythme sont trop proches pour former des groupes distincts.",
+  "studentInsightsNeedMoreModules": "Renseigne des notes dans plusieurs modules pour comparer leurs profils.",
+  "studentInsightsProfileNote": "Les groupes rapprochent les modules au profil similaire. Ils ne jugent pas tes capacités.",
+  "studentInsightsNoSessions": "Aucune séance d’étude enregistrée pour ces modules.",
+  "studentInsightsGroupReview": "Résultats à renforcer",
+  "studentInsightsGroupSolid": "Résultats solides",
+  "studentInsightsGroupConsolidate": "Résultats à consolider",
+  "studentInsightsGroupAverage": "Moyenne des modules : {value}",
+  "@studentInsightsGroupAverage": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "studentInsightsGroupLowerStudy": "Moins de temps d’étude par évaluation que dans les autres groupes.",
+  "studentInsightsGroupHigherStudy": "Plus de temps d’étude par évaluation que dans les autres groupes.",
+  "studentInsightsGroupNoStudy": "Aucune séance enregistrée dans ce groupe.",
+  "studentInsightsGroupIntermediateStudy": "Le temps d’étude par évaluation se situe entre celui des autres groupes.",
+  "studentInsightsGroupComparableStudy": "Le temps d’étude par évaluation est proche de celui des autres groupes.",
+  "studentInsightsGroupLowerLabel": "Moins d’étude par évaluation",
+  "studentInsightsGroupHigherLabel": "Plus d’étude par évaluation",
+  "studentInsightsGroupNoStudyLabel": "Sans séance enregistrée",
+  "studentInsightsAdviceError": "Impossible de charger tes conseils pour le moment.",
+  "studentInsightsNoAdvice": "Aucun conseil personnalisé à afficher pour le moment."
 }

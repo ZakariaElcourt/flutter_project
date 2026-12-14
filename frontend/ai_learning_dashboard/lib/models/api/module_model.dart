@@ -8,6 +8,7 @@ class ModuleModel {
     required this.coefficient,
     this.description,
     this.createdAt,
+    this.average,
     this.assessmentCount,
     this.studySessionCount,
   });
@@ -18,6 +19,7 @@ class ModuleModel {
   final double coefficient;
   final String? description;
   final DateTime? createdAt;
+  final double? average;
   final int? assessmentCount;
   final int? studySessionCount;
 
@@ -29,6 +31,7 @@ class ModuleModel {
       coefficient: readJsonDouble(json, 'coefficient'),
       description: readNullableJsonString(json, 'description'),
       createdAt: readNullableJsonDateTime(json, 'created_at'),
+      average: readNullableJsonDouble(json, 'average'),
       assessmentCount: json['assessment_count'] == null
           ? null
           : readJsonInt(json, 'assessment_count'),

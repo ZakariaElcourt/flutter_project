@@ -148,6 +148,7 @@ class FastApiModuleDetailsRepository implements ModuleDetailsRepository {
       title: assessment.title,
       score: assessment.score,
       date: assessment.assessmentDate,
+      studyDuration: assessment.studyDuration,
       notes: assessment.notes,
     );
   }

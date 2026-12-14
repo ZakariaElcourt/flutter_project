@@ -30,8 +30,12 @@ class AuthController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isSubmitting => _isSubmitting;
   ValueListenable<bool> get isOffline => _apiClient.isOffline;
+  ValueListenable<DateTime?> get lastDataSync => _apiClient.lastDataSync;
+  bool _loginOffline = false;
+  bool get loginOffline => _loginOffline;
 
   Future<void> initialize() async {
+    _loginOffline = false;
     _status = AuthStatus.loading;
     _errorMessage = null;
     notifyListeners();
@@ -77,6 +81,7 @@ class AuthController extends ChangeNotifier {
     required String password,
   }) async {
     if (_isSubmitting) return false;
+    _loginOffline = false;
     _isSubmitting = true;
     _errorMessage = null;
     notifyListeners();
@@ -106,6 +111,7 @@ class AuthController extends ChangeNotifier {
     Future<AccessTokenResponseModel> Function() request,
   ) async {
     if (_isSubmitting) return false;
+    _loginOffline = false;
     _isSubmitting = true;
     _errorMessage = null;
     notifyListeners();
@@ -119,6 +125,9 @@ class AuthController extends ChangeNotifier {
       _status = AuthStatus.authenticated;
       return true;
     } on ApiException catch (error) {
+      _loginOffline =
+          error.type == ApiErrorType.connection ||
+          error.type == ApiErrorType.timeout;
       _errorMessage = error.message;
       return false;
     } catch (error) {

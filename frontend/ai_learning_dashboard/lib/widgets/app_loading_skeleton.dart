@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 /// Loading placeholders fit narrow screens and announce one status, not each bar.
 class AppLoadingSkeleton extends StatelessWidget {
   const AppLoadingSkeleton({super.key, required this.label, this.cards = 3});
@@ -20,15 +22,26 @@ class AppLoadingSkeleton extends StatelessWidget {
           primary: false,
           padding: const EdgeInsets.fromLTRB(18, 24, 18, 24),
           children: [
-            Text(label, style: Theme.of(context).textTheme.titleSmall),
+            Row(
+              children: [
+                Icon(
+                  Icons.hourglass_top_rounded,
+                  color: colors.primary,
+                  size: 18,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 16),
             for (var index = 0; index < cards; index++) ...[
               DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: colors.outlineVariant),
-                ),
+                decoration: Studio.panel(context),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(

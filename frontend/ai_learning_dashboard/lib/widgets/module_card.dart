@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'studio_surface.dart';
+
 import '../l10n/l10n.dart';
 import '../models/api/statistics_model.dart';
 import '../models/dashboard_models.dart';
@@ -83,7 +85,7 @@ class _DashboardStatisticsModuleCardBody extends StatelessWidget {
         ? colors.textMuted
         : average >= 14
         ? colors.success
-        : average >= 10
+        : average >= 12
         ? colors.blue
         : colors.danger;
     final assessmentLabel = context.l10n.modulesAssessmentCount(
@@ -198,6 +200,8 @@ class _DashboardStatisticsModuleCardBody extends StatelessWidget {
               valueColor: AlwaysStoppedAnimation<Color>(scoreColor),
             ),
           ),
+          if (average != null && average < 12)
+            _WeakModuleNotice(name: module.name),
           if (module.evolution != null) ...[
             const SizedBox(height: 10),
             Text(
@@ -210,6 +214,28 @@ class _DashboardStatisticsModuleCardBody extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _WeakModuleNotice extends StatelessWidget {
+  const _WeakModuleNotice({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final reason = context.l10n.weakModuleReason;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        reason,
+        semanticsLabel: '$name. $reason',
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: context.semanticColors.navy,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -421,13 +447,10 @@ class _AcademicModuleCardBody extends StatelessWidget {
     final progress = average == null ? null : (average / 20.0).clamp(0.0, 1.0);
     final scoreColor = average == null ? null : _scoreColor(context, average);
 
+    final attention = average != null && average < 12;
+    final tone = scoreColor ?? context.semanticColors.blue;
     return Container(
-      decoration: BoxDecoration(
-        color: context.semanticColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.semanticColors.border),
-        boxShadow: AppTheme.shadowFor(context),
-      ),
+      decoration: Studio.panel(context, accent: attention ? tone : null),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -436,18 +459,11 @@ class _AcademicModuleCardBody extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: context.semanticColors.infoSoft,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.menu_book_rounded,
-                    color: context.semanticColors.blue,
-                    size: 21,
-                  ),
+                StudioIcon(
+                  attention
+                      ? Icons.priority_high_rounded
+                      : Icons.menu_book_rounded,
+                  tone: tone,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -475,7 +491,7 @@ class _AcademicModuleCardBody extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: context.semanticColors.violetSoft,
+                              color: context.semanticColors.surfaceElevated,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
@@ -487,7 +503,7 @@ class _AcademicModuleCardBody extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
-                                color: context.semanticColors.violet,
+                                color: context.semanticColors.textSecondary,
                               ),
                             ),
                           ),
@@ -571,40 +587,43 @@ class _AcademicModuleCardBody extends StatelessWidget {
             ),
             if (average != null) ...[
               const SizedBox(height: 14),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 12,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    context.l10n.modulesCurrentAverage,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: context.semanticColors.textSecondary,
-                      fontWeight: FontWeight.w600,
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 12,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      context.l10n.modulesCurrentAverage,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: context.semanticColors.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: AcademicFormatters.formatScore(average),
-                          style: textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: scoreColor,
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: AcademicFormatters.formatScore(average),
+                            style: textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: scoreColor,
+                            ),
                           ),
-                        ),
-                        TextSpan(
-                          text: ' / 20',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: context.semanticColors.textMuted,
-                            fontWeight: FontWeight.w600,
+                          TextSpan(
+                            text: ' / 20',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: context.semanticColors.textMuted,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 8),
               ClipRRect(
@@ -612,22 +631,23 @@ class _AcademicModuleCardBody extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: progress,
                   semanticsLabel: context.l10n.modulesCurrentAverage,
-                  minHeight: 7,
+                  minHeight: 6,
                   backgroundColor: context.semanticColors.background,
                   valueColor: AlwaysStoppedAnimation<Color>(scoreColor!),
                 ),
               ),
+              if (attention) _WeakModuleNotice(name: module.name),
             ],
-            const SizedBox(height: 14),
+            const SizedBox(height: 8),
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton.icon(
                 onPressed: onViewDetails,
                 style: TextButton.styleFrom(
                   foregroundColor: context.semanticColors.blue,
-                  backgroundColor: context.semanticColors.infoSoft,
+                  backgroundColor: Colors.transparent,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
+                    horizontal: 6,
                     vertical: 8,
                   ),
                   shape: RoundedRectangleBorder(
@@ -649,7 +669,7 @@ class _AcademicModuleCardBody extends StatelessWidget {
 
   Color _scoreColor(BuildContext context, double average) {
     if (average >= 14) return context.semanticColors.success;
-    if (average >= 10) return context.semanticColors.blue;
+    if (average >= 12) return context.semanticColors.blue;
     return context.semanticColors.danger;
   }
 }

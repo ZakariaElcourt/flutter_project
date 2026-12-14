@@ -441,8 +441,13 @@ abstract final class AcademicFormatters {
     'déc.',
   ];
 
-  static String formatScore(double score, {int decimals = 1}) {
-    return score.toStringAsFixed(decimals).replaceAll('.', ',');
+  static String formatScore(double score, {int? decimals}) {
+    // Keep meaningful hundredths so 11.99 is never displayed as 12.0.
+    final text = score.toStringAsFixed(decimals ?? 2);
+    final compact = decimals == null && text.endsWith('0')
+        ? text.substring(0, text.length - 1)
+        : text;
+    return compact.replaceAll('.', ',');
   }
 
   static String formatDelta(double delta) {

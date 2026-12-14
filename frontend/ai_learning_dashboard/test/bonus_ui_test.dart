@@ -28,6 +28,7 @@ void main() {
       matching: find.byType(FadeTransition),
     );
     await show(0);
+    expect(find.text('Other tab', skipOffstage: false), findsNothing);
     await tester.enterText(find.byKey(const ValueKey('memo')), 'Memo');
     await show(1);
     expect(tester.widget<FadeTransition>(fade).opacity.value, lessThan(1));

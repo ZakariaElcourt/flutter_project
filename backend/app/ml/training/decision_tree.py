@@ -20,9 +20,9 @@ LABEL_LIMITATION = (
 
 
 def _rule_label(average: float, trend: float) -> str:
-    if average < 10 or trend <= -3:
+    if average < 12 or trend <= -3:
         return "HIGH"
-    if average < 12 or trend < 0:
+    if trend < 0:
         return "MEDIUM"
     return "LOW"
 

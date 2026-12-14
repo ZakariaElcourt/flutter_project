@@ -85,3 +85,23 @@ def test_cors_middleware_allows_configured_origin_without_credentials() -> None:
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == allowed_origin
     assert "access-control-allow-credentials" not in response.headers
+
+
+@pytest.mark.parametrize("method", ["PATCH", "PUT"])
+def test_conversation_rename_preflight_respects_allowed_origins(method: str) -> None:
+    origin = app_settings.cors_origins[0] if app_settings.cors_origins else "http://localhost:5173"
+    path = "/chat/conversations/1"
+    headers = {
+        "Access-Control-Request-Method": method,
+        "Access-Control-Request-Headers": "authorization,content-type",
+    }
+    client = TestClient(app)
+    allowed = client.options(path, headers={**headers, "Origin": origin})
+    assert allowed.status_code == 200
+    assert allowed.headers["access-control-allow-origin"] == origin
+    assert method in allowed.headers["access-control-allow-methods"].split(", ")
+    assert "access-control-allow-credentials" not in allowed.headers
+
+    denied = client.options(path, headers={**headers, "Origin": "https://untrusted.invalid"})
+    assert denied.status_code == 400
+    assert "access-control-allow-origin" not in denied.headers

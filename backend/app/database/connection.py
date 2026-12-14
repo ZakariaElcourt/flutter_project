@@ -13,6 +13,7 @@ settings.database_path.parent.mkdir(parents=True, exist_ok=True)
 engine = create_engine(
     URL.create("sqlite", database=str(settings.database_path)),
     connect_args={"check_same_thread": False},
+    hide_parameters=True,
 )
 
 

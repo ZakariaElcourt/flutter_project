@@ -12,6 +12,8 @@ import 'package:ai_learning_dashboard/screens/ai_insights_screen.dart';
 import 'package:ai_learning_dashboard/services/ai_insights_repository.dart';
 import 'package:ai_learning_dashboard/services/fast_api_ai_insights_repository.dart';
 import 'package:ai_learning_dashboard/services/modules_repository.dart';
+import 'package:ai_learning_dashboard/services/fast_api_recommendations_repository.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:ai_learning_dashboard/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +21,31 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  test('closing insights during loading ignores late responses', () async {
+    final controller = AiInsightsController(
+      aiInsightsRepository: _ControllableAiRepository(),
+      moduleCatalogRepository: _TestModulesRepository(),
+    );
+    final pending = controller.load();
+    controller.dispose();
+    await pending;
+  });
+
+  test('closing insights during training skips the refresh', () async {
+    final repository = _ControllableAiRepository();
+    final controller = AiInsightsController(
+      aiInsightsRepository: repository,
+      moduleCatalogRepository: _TestModulesRepository(),
+    );
+    final pending = controller.trainModels();
+    controller.dispose();
+    repository.training.complete(
+      AITrainingModel.fromJson(_availableTrainingJson()),
+    );
+    await pending;
+    expect(repository.fetchCalls, 0);
+  });
+
   group('FastApiAiInsightsRepository', () {
     test('loads actual status and model outputs without training', () async {
       final requests = <http.Request>[];
@@ -30,10 +57,7 @@ void main() {
       final result = await repository.fetchInsights();
 
       expect(requests.map((request) => request.url.path).toList(), [
-        '/api/v1/ai/status',
         '/api/v1/ai/insights',
-        '/api/v1/ai/decision-tree',
-        '/api/v1/ai/clusters',
       ]);
       expect(requests.every((request) => request.method == 'GET'), isTrue);
       expect(result.status.decisionTree.trained, isFalse);
@@ -226,20 +250,47 @@ void main() {
   );
 
   testWidgets(
-    'screen does not train automatically or show unavailable scores',
+    'empty data stays readable in Arabic dark mode without training',
     (tester) async {
+      tester.view.physicalSize = const Size(360, 760);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final requests = <http.Request>[];
       final repository = _repository((request) async {
         requests.add(request);
-        return _jsonResponse(_responseFor(request.url.path));
+        return _jsonResponse({
+          ..._insightsJson(),
+          'module_observations': [
+            {
+              'module_id': 7,
+              'module_name': 'Module réel',
+              'average_score': null,
+              'trend': null,
+              'total_study_minutes': 0.0,
+              'recent_scores': [],
+              'study_session_count': 0,
+            },
+          ],
+          'clusters': {
+            ..._clustersJson(),
+            'reason': 'no_grades',
+            'has_study_sessions': false,
+          },
+        });
       });
 
       await tester.pumpWidget(
         MaterialApp(
-          locale: const Locale('fr'),
+          locale: const Locale('ar'),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
-          theme: AppTheme.lightTheme,
+          theme: AppTheme.darkTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.3)),
+            child: child!,
+          ),
           home: AiInsightsScreen(
             repository: repository,
             modulesRepository: _TestModulesRepository(),
@@ -247,27 +298,56 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-
-      expect(find.text('Modèle non entraîné'), findsWidgets);
-      expect(
-        find.text('Données insuffisantes pour entraîner le modèle.'),
-        findsNothing,
+      expect(find.text('تحليلاتي الذكية'), findsOneWidget);
+      expect(find.text('لم تُسجّل أي درجات بعد.'), findsWidgets);
+      final noSessions = find.text('لم تُسجّل جلسات دراسة لهذه المواد.');
+      await tester.scrollUntilVisible(
+        noSessions,
+        180,
+        scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Entraîner'), findsOneWidget);
-      expect(find.text('17,50 / 20'), findsNothing);
-      expect(requests.any((request) => request.method == 'POST'), isFalse);
+      expect(noSessions, findsOneWidget);
+      expect(requests.every((request) => request.method == 'GET'), isTrue);
+      expect(find.byType(LineChart), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'screen displays actual available classifications and predictions',
+    'screen shows authentic grades, cluster labels and advice without diagnostics',
     (tester) async {
       final repository = _repository(
-        (request) async =>
-            _jsonResponse(_availableResponseFor(request.url.path)),
+        (request) async => _jsonResponse(_studentInsightsJson()),
       );
-
+      final recommendations = FastApiRecommendationsRepository(
+        client: ApiClient(
+          client: MockClient((request) async {
+            expect(request.url.path, '/api/v1/recommendations/');
+            return _jsonResponse({
+              'recommendations': [
+                {
+                  'id': 1,
+                  'module_name': 'Module réel',
+                  'priority': 'HIGH',
+                  'category': 'PERFORMANCE',
+                  'title': 'Revoir le chapitre 2',
+                  'message': 'Revoir les exercices du chapitre 2.',
+                  'reasons': ['Moyenne'],
+                  'generated_at': '2026-04-15T10:30:00+00:00',
+                },
+              ],
+              'summary': {
+                'total_recommendations': 1,
+                'high_priority_count': 1,
+                'medium_priority_count': 0,
+                'low_priority_count': 0,
+                'info_count': 0,
+              },
+            });
+          }),
+          baseUrl: 'http://localhost/api/v1/',
+        ),
+      );
       await tester.pumpWidget(
         MaterialApp(
           locale: const Locale('fr'),
@@ -277,106 +357,83 @@ void main() {
           home: AiInsightsScreen(
             repository: repository,
             modulesRepository: _TestModulesRepository(),
+            recommendationsRepository: recommendations,
           ),
         ),
       );
       await tester.pumpAndSettle();
 
       final scrollable = find.byType(Scrollable).first;
-      await tester.scrollUntilVisible(
-        find.text('HIGH'),
-        250,
-        scrollable: scrollable,
-      );
-      expect(find.text('HIGH'), findsOneWidget);
+      expect(find.text('Mes analyses intelligentes'), findsOneWidget);
+      expect(find.text('Priorité élevée'), findsOneWidget);
+      expect(find.text('Moyenne actuelle : 13,50 / 20'), findsOneWidget);
+      expect(find.textContaining('pas une prédiction d’échec'), findsOneWidget);
+      expect(find.text('HIGH'), findsNothing);
+      expect(find.text('average_score'), findsNothing);
+
       await tester.scrollUntilVisible(
         find.text('15,75 / 20'),
-        250,
+        200,
         scrollable: scrollable,
       );
       expect(find.text('15,75 / 20'), findsOneWidget);
-      expect(find.text('Confiance calibrée'), findsNothing);
+      expect(find.textContaining('Erreur moyenne sur OULAD'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.byType(LineChart),
+        200,
+        scrollable: scrollable,
+      );
+      expect(find.byType(LineChart), findsOneWidget);
+
+      final group = find.text(
+        'Résultats solides · Plus d’étude par évaluation',
+      );
+      await tester.scrollUntilVisible(group, 200, scrollable: scrollable);
+      expect(group, findsOneWidget);
+      expect(find.textContaining('silhouette'), findsNothing);
+      expect(find.text('Profil retourné par le backend.'), findsNothing);
+
+      final advice = find.text('Revoir les exercices du chapitre 2.');
+      await tester.scrollUntilVisible(advice, 200, scrollable: scrollable);
+      expect(advice, findsOneWidget);
+      expect(find.textContaining('Résultat illustratif'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('OULAD metrics have readable units and a neutral review signal', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 850);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    final regression = {
-      ..._availableModelStatus('Linear Regression (OULAD)'),
-      'metrics': {
-        'oulad_held_out_students_mae': 2.54798,
-        'oulad_held_out_students_last_grade_mae': 2.98174,
-      },
-    };
-    final tree = {
-      ..._availableDecisionTreeJson(),
-      'model_name': 'Decision Tree (OULAD)',
-      'label_source': 'oulad_first_two_grades',
-      'metrics': {'oulad_precision_fail': 0.3793},
-    };
-    final status = {
-      ..._availableStatusJson(),
-      'linear_regression': regression,
-      'decision_tree': _availableModelStatus('Decision Tree (OULAD)'),
-    };
-    final repository = _repository((request) async {
-      final path = request.url.path;
-      if (path.endsWith('/ai/status')) return _jsonResponse(status);
-      if (path.endsWith('/ai/decision-tree')) return _jsonResponse(tree);
-      if (path.endsWith('/ai/insights')) {
+  testWidgets(
+    'server errors are explained without raw implementation details',
+    (tester) async {
+      var requests = 0;
+      final repository = _repository((request) async {
+        requests++;
         return _jsonResponse({
-          ..._availableInsightsJson(),
-          'models': status,
-          'decision_tree': tree,
-          'linear_regression': regression,
-        });
-      }
-      return _jsonResponse(_availableResponseFor(path));
-    });
-
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('fr'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        theme: AppTheme.lightTheme,
-        home: AiInsightsScreen(
-          repository: repository,
-          modulesRepository: _TestModulesRepository(),
+          'detail': 'Private SQLite stack trace',
+        }, statusCode: 500);
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: AiInsightsScreen(
+            repository: repository,
+            modulesRepository: _TestModulesRepository(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final scrolling = find.byType(Scrollable).first;
-    final descriptiveMetric = find.text(
-      'Erreur moyenne sur OULAD: 2,55 points sur 20',
-    );
-    await tester.scrollUntilVisible(
-      descriptiveMetric,
-      250,
-      scrollable: scrolling,
-    );
-    expect(descriptiveMetric, findsWidgets);
-    expect(find.textContaining('oulad_held_out_students_mae'), findsNothing);
-
-    final review = find.text('Révision suggérée');
-    await tester.scrollUntilVisible(review, 250, scrollable: scrolling);
-    expect(review, findsOneWidget);
-    expect(find.text('HIGH'), findsNothing);
-    expect(find.textContaining('ne prédit pas'), findsOneWidget);
-    expect(
-      find.textContaining('Alertes correctes sur OULAD: 37,9'),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Your insights couldn’t be loaded right now.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('SQLite'), findsNothing);
+      expect(requests, 1);
+      await tester.tap(find.byTooltip('Retry'));
+      await tester.pumpAndSettle();
+      expect(requests, 2);
+    },
+  );
 }
 
 FastApiAiInsightsRepository _repository(
@@ -595,6 +652,32 @@ Map<String, dynamic> _availableInsightsJson() => {
   'linear_regression': _availableModelStatus('Linear Regression'),
   'regression_predictions': [_availablePredictionJson()],
   'clusters': _availableClustersJson(),
+};
+
+Map<String, dynamic> _studentInsightsJson() => {
+  ..._availableInsightsJson(),
+  'module_observations': [
+    {
+      'module_id': 7,
+      'module_name': 'Module réel',
+      'average_score': 13.5,
+      'trend': 3.0,
+      'total_study_minutes': 90,
+      'recent_scores': [12, 15.0],
+    },
+  ],
+  'clusters': {
+    ..._availableClustersJson(),
+    'has_study_sessions': true,
+    'profiles': [
+      {
+        ...(_availableClustersJson()['profiles'] as List).single
+            as Map<String, dynamic>,
+        'performance': 'solid',
+        'study_pattern': 'higher',
+      },
+    ],
+  },
 };
 
 Map<String, dynamic> _availableResponseFor(String path) {

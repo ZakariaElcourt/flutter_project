@@ -7,6 +7,7 @@ import 'package:ai_learning_dashboard/controllers/dashboard_controller.dart';
 import 'package:ai_learning_dashboard/data/services/auth_service.dart';
 import 'package:ai_learning_dashboard/main.dart';
 import 'package:ai_learning_dashboard/models/ai_insights_models.dart';
+import 'package:ai_learning_dashboard/models/api/dashboard_model.dart';
 import 'package:ai_learning_dashboard/models/api/ai_models.dart';
 import 'package:ai_learning_dashboard/models/module_models.dart';
 import 'package:ai_learning_dashboard/models/recommendation_models.dart';
@@ -65,6 +66,90 @@ Finder _bottomLabel(String label) =>
     find.descendant(of: find.byType(AppBottomNav), matching: find.text(label));
 
 void main() {
+  testWidgets('offline banner shows partial sync and clears on recovery', (
+    tester,
+  ) async {
+    var online = true;
+    final api = ApiClient(
+      client: MockClient((request) async {
+        if (!online) throw http.ClientException('offline', request.url);
+        if (request.url.path == '/auth/me') {
+          return http.Response(
+            '{"id":1,"email":"t@example.com","is_active":true,"created_at":"2026-01-01T00:00:00","updated_at":"2026-01-01T00:00:00"}',
+            200,
+          );
+        }
+        return http.Response('[]', 200);
+      }),
+    );
+    addTearDown(api.close);
+    final auth = AuthController(
+      authService: AuthService(api),
+      tokenStorage: _TestTokenStorage(),
+      apiClient: api,
+    );
+    addTearDown(auth.dispose);
+    await auth.initialize();
+    await tester.pumpWidget(
+      AiLearningDashboardApp(
+        authController: auth,
+        repository: TestDashboardRepository(),
+        modulesRepository: _modulesRepository(),
+        aiInsightsRepository: const _FailingAiInsightsRepository(),
+        recommendationsRepository: _recommendationsRepository(),
+        statisticsRepository: _statisticsRepository(),
+        moduleDetailsRepository: MemoryModuleDetailsRepository(),
+        studySessionsRepository: _sessionsRepository(),
+        settingsRepository: _settingsRepository(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await api.get('/modules/');
+    online = false;
+    await expectLater(api.get('/modules/'), throwsA(isA<ApiException>()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Lecture seule'), findsOneWidget);
+    expect(
+      find.textContaining('Dernière actualisation partielle'),
+      findsOneWidget,
+    );
+    online = true;
+    await api.get('/modules/');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Lecture seule'), findsNothing);
+  });
+
+  testWidgets('Actualise le temps lié après chaque écriture', (tester) async {
+    final repository = TestDashboardRepository();
+    final controller = DashboardController(repository: repository);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('fr'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: AppTheme.lightTheme,
+        home: DashboardScreen(controller: controller),
+      ),
+    );
+    for (final minutes in [25, 40, 40, 0]) {
+      final time = '0 h ${minutes.toString().padLeft(2, '0')} min';
+      repository.data = DashboardModel(
+        totalModules: 1,
+        totalAssessments: minutes == 0 ? 0 : 1,
+        totalStudyMinutes: minutes,
+        totalStudyHours: minutes / 60,
+        totalStudyTime: time,
+        modules: moduleWithoutAssessmentsDashboardModel().modules,
+        recentAssessments: const [],
+        gradeEvolution: const [],
+      );
+      await controller.refreshDashboard(afterMutation: true);
+      await tester.pumpAndSettle();
+      expect(find.text(time), findsOneWidget);
+    }
+  });
+
   testWidgets('Responsive workspace retains authenticated tabs across widths', (
     tester,
   ) async {
@@ -218,7 +303,17 @@ void main() {
     await tester.tap(_bottomLabel('IA'));
     await tester.pumpAndSettle();
     expect(find.text('Intelligence artificielle'), findsOneWidget);
-    expect(find.text('Impossible de charger les résultats IA'), findsOneWidget);
+    expect(find.text('Poser une question'), findsOneWidget);
+    expect(find.text('Entraîner'), findsNothing);
+    await tester.tap(find.byTooltip('Analyses avancées'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mes analyses intelligentes'), findsOneWidget);
+    expect(
+      find.text('Impossible de charger tes analyses pour le moment.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Recommandations'));
     await tester.pumpAndSettle();

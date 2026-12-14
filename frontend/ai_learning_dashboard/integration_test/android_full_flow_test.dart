@@ -89,10 +89,12 @@ Future<void> _openAlgorithmique(WidgetTester tester) async {
 
 Future<void> _scrollToAssessment(WidgetTester tester, String title) async {
   await tester.pumpAndSettle();
-  final scrollable = find.descendant(
-    of: find.byType(ModuleDetailsScreen),
-    matching: find.byType(Scrollable),
-  ).first;
+  final scrollable = find
+      .descendant(
+        of: find.byType(ModuleDetailsScreen),
+        matching: find.byType(Scrollable),
+      )
+      .first;
   final position = tester.state<ScrollableState>(scrollable).position;
   position.jumpTo(position.maxScrollExtent);
   await _waitFor(tester, find.text(title));
@@ -178,7 +180,10 @@ Future<void> _addAssessment(
   required String minutes,
   required int daysAgo,
 }) async {
-  await _tap(tester, find.widgetWithText(FloatingActionButton, 'Ajouter une évaluation'));
+  await _tap(
+    tester,
+    find.widgetWithText(FloatingActionButton, 'Ajouter une évaluation'),
+  );
   await _waitFor(tester, find.text('Enregistrer la note'));
   if (title == 'Partiel') {
     await _capture(tester, '02-formulaire');
@@ -188,7 +193,7 @@ Future<void> _addAssessment(
   await _tap(tester, find.byType(DropdownButtonFormField<ModuleModel>));
   await _tap(tester, find.textContaining(moduleCode).last);
   await tester.enterText(_field('Note (/ 20)'), score);
-  await tester.enterText(_field('Étude (minutes)'), minutes);
+  await tester.enterText(_field("Durée d'étude (minutes)"), minutes);
   FocusManager.instance.primaryFocus?.unfocus();
   await tester.pumpAndSettle();
 
@@ -331,7 +336,9 @@ void main() {
       await _waitFor(tester, find.text('Recommandations pédagogiques'));
       await _waitFor(
         tester,
-        find.text('Simulation locale · résultat illustratif'),
+        find.text(
+          'Résultat illustratif · Conseil fondé sur des règles pédagogiques',
+        ),
       );
       await _capture(tester, '03-recommandations');
 

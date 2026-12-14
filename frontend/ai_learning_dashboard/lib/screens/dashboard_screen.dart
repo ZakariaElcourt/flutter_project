@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/studio_surface.dart';
+
 import '../core/network/api_client.dart';
 import '../controllers/dashboard_controller.dart';
 import '../l10n/l10n.dart';
@@ -197,14 +199,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
             },
           ),
           floatingActionButton: canAddAssessment
-              ? FloatingActionButton.extended(
-                  onPressed: _openAddAssessmentSheet,
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(
-                    context.l10n.assessmentAddButton,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                )
+              ? MediaQuery.sizeOf(context).width < 480
+                    ? FloatingActionButton(
+                        onPressed: _openAddAssessmentSheet,
+                        tooltip: context.l10n.assessmentAddButton,
+                        child: const Icon(Icons.add_rounded, size: 28),
+                      )
+                    : FloatingActionButton.extended(
+                        onPressed: _openAddAssessmentSheet,
+                        icon: const Icon(Icons.add_rounded),
+                        label: Text(
+                          context.l10n.assessmentAddButton,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      )
               : null,
           bottomNavigationBar: widget.showBottomNavigationBar
               ? AppBottomNav(
@@ -330,7 +338,7 @@ class _DashboardLoadedView extends StatelessWidget {
                     _OverallAverageHeroCard(data: data),
                   const SizedBox(height: 16),
                   _StatsSection(data: data, isWide: isWide),
-                  if (!isWide) ...[const SizedBox(height: 22), chart],
+                  if (!isWide) ...[const SizedBox(height: 14), chart],
                   const SizedBox(height: 28),
                   _block(
                     labels.statisticsAveragesByModule,
@@ -499,7 +507,7 @@ class _StudentAvatar extends StatelessWidget {
           color: colors.primaryContainer,
           borderRadius: BorderRadius.circular(16),
         ),
-        child: Icon(Icons.school_outlined, color: colors.onPrimaryContainer),
+        child: Icon(Icons.space_dashboard_rounded, color: colors.primary),
       ),
     );
   }
@@ -513,88 +521,112 @@ class _OverallAverageHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final average = data.overallAverage;
     final fraction = average == null ? null : (average / 20).clamp(0.0, 1.0);
-    final primary = colors.primary;
-    final base = context.semanticColors.surface;
-    final tint = Color.alphaBlend(primary.withValues(alpha: .075), base);
     final labels = context.l10n;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: context.semanticColors.border),
-        gradient: LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [tint, base],
-        ),
-      ),
+    const ink = Studio.paper;
+    return StudioBanner(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 5,
+          Row(
             children: [
-              Icon(Icons.insights_outlined, color: primary, size: 20),
-              Text(
-                labels.dashboardWeightedAverage,
-                style: theme.textTheme.labelLarge?.copyWith(color: primary),
-              ),
-            ],
-          ),
-          const SizedBox(height: 15),
-          Text(
-            labels.dashboardOverallAverage,
-            style: theme.textTheme.titleMedium,
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            children: [
-              Text(
-                average == null
-                    ? '\u2014'
-                    : AcademicFormatters.formatScore(average),
-                style: theme.textTheme.displaySmall?.copyWith(
-                  color: colors.onSurface,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1.2,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      labels.dashboardOverallAverage,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: ink,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
+                      children: [
+                        Text(
+                          average == null
+                              ? '—'
+                              : AcademicFormatters.formatScore(average),
+                          style: theme.textTheme.displayMedium?.copyWith(
+                            color: ink,
+                            fontWeight: FontWeight.w800,
+                            height: 1.08,
+                            letterSpacing: -1.7,
+                          ),
+                        ),
+                        if (average != null)
+                          Text(
+                            '/ 20',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: ink.withValues(alpha: .84),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              if (average != null)
-                Text(
-                  '/ 20',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
+              if (fraction != null) ...[
+                const SizedBox(width: 10),
+                ExcludeSemantics(
+                  child: SizedBox.square(
+                    dimension: 72,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Positioned.fill(
+                          child: TweenAnimationBuilder<double>(
+                            duration: Studio.motion(context),
+                            curve: Curves.easeOut,
+                            tween: Tween(begin: 0, end: fraction),
+                            builder: (_, value, _) => CircularProgressIndicator(
+                              value: value,
+                              color: ink,
+                              backgroundColor: ink.withValues(alpha: .2),
+                              strokeWidth: 6,
+                              strokeCap: StrokeCap.round,
+                            ),
+                          ),
+                        ),
+                        const Icon(Icons.school_rounded, size: 30, color: ink),
+                      ],
+                    ),
                   ),
                 ),
+              ],
             ],
           ),
-          if (fraction != null) ...[
-            const SizedBox(height: 14),
-            LinearProgressIndicator(
-              semanticsLabel: labels.dashboardOverallAverage,
-              value: fraction,
-              borderRadius: BorderRadius.circular(10),
-              minHeight: 7,
-              backgroundColor: colors.surfaceContainerHighest,
-              color: primary,
-            ),
-          ],
+          const SizedBox(height: 14),
+          Divider(height: 1, color: ink.withValues(alpha: .2)),
           const SizedBox(height: 12),
-          Text(
-            average == null
-                ? labels.dashboardAddAssessmentForAverage
-                : labels.dashboardAverageFromCoefficients,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+          Row(
+            children: [
+              const Icon(Icons.insights_rounded, size: 18, color: ink),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  average == null
+                      ? labels.dashboardAddAssessmentForAverage
+                      : labels.dashboardWeightedAverage,
+                  style: theme.textTheme.labelLarge?.copyWith(color: ink),
+                ),
+              ),
+            ],
           ),
+          if (average != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                labels.dashboardAverageFromCoefficients,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: ink.withValues(alpha: .9),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -613,7 +645,7 @@ class _StatsSection extends StatelessWidget {
     final modulesCard = StatCard(
       title: l10n.dashboardModulesCountTitle,
       value: '${data.totalModules}',
-      subtitle: l10n.dashboardModulesCountSubtitle,
+      subtitle: isWide ? l10n.dashboardModulesCountSubtitle : null,
       icon: Icons.layers_rounded,
       accentColor: context.semanticColors.blue,
     );
@@ -621,7 +653,7 @@ class _StatsSection extends StatelessWidget {
     final assessmentsCard = StatCard(
       title: l10n.dashboardAssessmentsCountTitle,
       value: '${data.totalAssessments}',
-      subtitle: l10n.dashboardAssessmentsCountSubtitle,
+      subtitle: isWide ? l10n.dashboardAssessmentsCountSubtitle : null,
       icon: Icons.fact_check_rounded,
       accentColor: context.semanticColors.violet,
     );
@@ -631,8 +663,8 @@ class _StatsSection extends StatelessWidget {
       value: data.totalStudyTime,
       subtitle: l10n.dashboardTotalMinutes(data.totalStudyMinutes),
       icon: Icons.timer_rounded,
-      accentColor: context.semanticColors.navy,
-      isHorizontal: !isWide,
+      accentColor: context.semanticColors.success,
+      isHorizontal: true,
     );
 
     if (isWide) {
@@ -895,13 +927,13 @@ class _AssessmentTile extends StatelessWidget {
 
   Color _scoreColor(BuildContext context, double score) {
     if (score >= 14) return context.semanticColors.success;
-    if (score >= 10) return context.semanticColors.blue;
+    if (score >= 12) return context.semanticColors.blue;
     return context.semanticColors.danger;
   }
 
   Color _scoreSoftColor(BuildContext context, double score) {
     if (score >= 14) return context.semanticColors.successSoft;
-    if (score >= 10) return context.semanticColors.infoSoft;
+    if (score >= 12) return context.semanticColors.infoSoft;
     return context.semanticColors.dangerSoft;
   }
 }
@@ -1197,7 +1229,7 @@ class _DashboardErrorView extends StatelessWidget {
               FilledButton.icon(
                 onPressed: onRetry,
                 style: FilledButton.styleFrom(
-                  backgroundColor: context.semanticColors.navy,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 22,
                     vertical: 14,
@@ -1457,19 +1489,23 @@ class _AddAssessmentBottomSheetState extends State<_AddAssessmentBottomSheet> {
                       FilledButton.icon(
                         onPressed: submitting ? null : _submit,
                         style: FilledButton.styleFrom(
-                          backgroundColor: context.semanticColors.navy,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
                           padding: const EdgeInsets.symmetric(vertical: 15),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
                         icon: submitting
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 18,
                                 height: 18,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.white,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimary,
                                 ),
                               )
                             : const Icon(Icons.check_rounded),

@@ -162,7 +162,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get modulesTitle => 'وحداتي';
 
   @override
-  String get modulesSearchHint => 'ابحث عن وحدة (الاسم أو الرمز)...';
+  String get modulesSearchHint => 'اسم الوحدة أو رمزها';
 
   @override
   String get modulesAdd => 'إضافة وحدة';
@@ -541,7 +541,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assessmentScoreRange => 'بين 0 و20';
 
   @override
-  String get assessmentStudyMinutesLabel => 'الدراسة (دقائق)';
+  String get assessmentStudyMinutesLabel => 'مدة الدراسة (بالدقائق)';
 
   @override
   String get assessmentNonNegativeInteger => 'عدد صحيح موجب أو صفر';
@@ -1096,11 +1096,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get aiLoadErrorTitle => 'تعذر تحميل نتائج الذكاء الاصطناعي';
 
   @override
-  String get recommendationsSimulationBadge => 'محاكاة محلية · نتيجة توضيحية';
+  String get recommendationsRulesBadge =>
+      'نتيجة توضيحية · نصيحة تستند إلى قواعد تربوية';
 
   @override
   String get recommendationsExplanation =>
-      'تستند الأولويات والأسباب والإجراءات إلى قواعد بيداغوجية بسيطة (معدل أقل من 10/20، اتجاه نازل). وهي لا تشكل تشخيصًا لقدرات الطالب.';
+      'تستند الأولويات والأسباب والإجراءات إلى قواعد بيداغوجية بسيطة (معدل أقل من 12/20، اتجاه نازل). وهي لا تشكل تشخيصًا لقدرات الطالب.';
 
   @override
   String recommendationsCount(int count) {
@@ -1248,11 +1249,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'يوجد تقييم واحد فقط في هذه الفترة.';
 
   @override
-  String recommendationReasonBelowTen(String score) {
-    return 'المتوسط $score من 20 أقل من 10 من 20.';
-  }
-
-  @override
   String recommendationReasonBelowTwelve(String score) {
     return 'المتوسط $score من 20 أقل من 12 من 20.';
   }
@@ -1340,7 +1336,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statisticsSelectSeries => 'حدد وحدة لعرض درجاتها.';
 
   @override
-  String get offlineSnapshot => 'دون اتصال · آخر بيانات تمت مشاهدتها';
+  String get offlineSnapshot =>
+      'دون اتصال · للقراءة فقط. يتطلب حفظ التغييرات الاتصال بالخادم.';
+
+  @override
+  String get offlineLastSync => 'آخر تحديث جزئي';
+
+  @override
+  String get offlineUnknownSync => 'وقت آخر مزامنة غير معروف';
+
+  @override
+  String get offlineLogin =>
+      'تعذّر تسجيل الدخول. يجب الاتصال بالخادم للتحقق من بياناتك. أعد المحاولة عند استعادة الاتصال.';
+
+  @override
+  String get weakModuleReason => 'تحتاج إلى مراجعة · المعدل أقل من 12/20';
+
+  @override
+  String get noPriorityTitle => 'لا توجد توصية ذات أولوية';
+
+  @override
+  String get noPriorityBody =>
+      'النتائج المحددة مستقرة أو في تحسّن. لم تتحقق شروط التوصية بالمراجعة.';
 
   @override
   String get remindersTitle => 'تذكيرات المراجعة';
@@ -1401,4 +1418,168 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get statisticsCompareSelect => 'اختر الوحدات التي تريد مقارنتها.';
+
+  @override
+  String get studentInsightsTitle => 'تحليلاتي الذكية';
+
+  @override
+  String get studentInsightsPriorities => 'أولويات المراجعة';
+
+  @override
+  String get studentInsightsPerformance => 'نتائجي القادمة';
+
+  @override
+  String get studentInsightsProfile => 'ملف تعلمي';
+
+  @override
+  String get studentInsightsAdvice => 'نصائحي المخصصة';
+
+  @override
+  String get studentInsightsLoadError => 'تعذّر تحميل تحليلاتك الآن.';
+
+  @override
+  String get studentInsightsNoModules => 'أضف مادة للبدء.';
+
+  @override
+  String get studentInsightsNoGrades => 'لم تُسجّل أي درجات بعد.';
+
+  @override
+  String get studentInsightsNeedMoreGrades =>
+      'تحتاج إلى درجتين على الأقل في المادة للحصول على مؤشر.';
+
+  @override
+  String get studentInsightsPriorityNote =>
+      'هذا مؤشر لتنظيم المراجعة، وليس تنبؤًا بالرسوب.';
+
+  @override
+  String get studentInsightsPriorityHigh => 'أولوية مرتفعة';
+
+  @override
+  String get studentInsightsPriorityMedium => 'أولوية متوسطة';
+
+  @override
+  String get studentInsightsPriorityLow => 'أولوية منخفضة';
+
+  @override
+  String studentInsightsCurrentAverage(String value) {
+    return 'المعدل الحالي: $value';
+  }
+
+  @override
+  String get studentInsightsHighExplanation =>
+      'ضع هذه المادة في مقدمة خطة مراجعتك.';
+
+  @override
+  String get studentInsightsMediumExplanation =>
+      'خصّص وقتًا لمراجعة هذه المادة.';
+
+  @override
+  String get studentInsightsLowExplanation =>
+      'يمكنك مراجعة هذه المادة بعد الأولويات الأخرى.';
+
+  @override
+  String get studentInsightsHighAdvice =>
+      'راجع أصعب المفاهيم وأعد حلّ تمرين مصحّح.';
+
+  @override
+  String get studentInsightsMediumAdvice =>
+      'خطّط لمراجعة قصيرة واختبر فهمك ببعض التمارين.';
+
+  @override
+  String get studentInsightsLowAdvice =>
+      'حافظ على مكتسباتك بالمراجعة المنتظمة.';
+
+  @override
+  String get studentInsightsNextGrade => 'الدرجة القادمة المقدّرة';
+
+  @override
+  String get studentInsightsEstimate => 'تقدير وليس درجة مؤكدة.';
+
+  @override
+  String get studentInsightsPredictionError =>
+      'تعذّر تحميل التقدير لهذه المادة.';
+
+  @override
+  String get studentInsightsPredictionUnavailable =>
+      'لا يوجد تقدير متاح لهذه المادة حاليًا.';
+
+  @override
+  String get studentInsightsRecentGrades => 'أحدث الدرجات من الأقدم إلى الأحدث';
+
+  @override
+  String get studentInsightsTrendStable => 'لم تتغيّر درجتك الأخيرة.';
+
+  @override
+  String studentInsightsTrendUp(String value) {
+    return 'ارتفعت درجتك الأخيرة بمقدار $value من 20.';
+  }
+
+  @override
+  String studentInsightsTrendDown(String value) {
+    return 'انخفضت درجتك الأخيرة بمقدار $value من 20.';
+  }
+
+  @override
+  String get studentInsightsSimilarModules =>
+      'نتائجك وعادات دراستك متشابهة جدًا لتكوين مجموعات مختلفة.';
+
+  @override
+  String get studentInsightsNeedMoreModules =>
+      'سجّل درجات في عدة مواد لمقارنة أنماطها.';
+
+  @override
+  String get studentInsightsProfileNote =>
+      'تجمع هذه المجموعات المواد المتشابهة، ولا تقيّم قدراتك.';
+
+  @override
+  String get studentInsightsNoSessions => 'لم تُسجّل جلسات دراسة لهذه المواد.';
+
+  @override
+  String get studentInsightsGroupReview => 'نتائج تحتاج إلى تحسين';
+
+  @override
+  String get studentInsightsGroupSolid => 'نتائج جيدة';
+
+  @override
+  String get studentInsightsGroupConsolidate => 'نتائج تحتاج إلى ترسيخ';
+
+  @override
+  String studentInsightsGroupAverage(String value) {
+    return 'متوسط درجات المواد: $value';
+  }
+
+  @override
+  String get studentInsightsGroupLowerStudy =>
+      'وقت الدراسة المسجّل لكل تقييم أقل من المجموعات الأخرى.';
+
+  @override
+  String get studentInsightsGroupHigherStudy =>
+      'وقت الدراسة المسجّل لكل تقييم أكثر من المجموعات الأخرى.';
+
+  @override
+  String get studentInsightsGroupNoStudy =>
+      'لم تُسجّل جلسات دراسة في هذه المجموعة.';
+
+  @override
+  String get studentInsightsGroupIntermediateStudy =>
+      'وقت الدراسة لكل تقييم يقع بين أوقات المجموعات الأخرى.';
+
+  @override
+  String get studentInsightsGroupComparableStudy =>
+      'وقت الدراسة المسجّل لكل تقييم قريب من المجموعات الأخرى.';
+
+  @override
+  String get studentInsightsGroupLowerLabel => 'وقت دراسة أقل لكل تقييم';
+
+  @override
+  String get studentInsightsGroupHigherLabel => 'وقت دراسة أكثر لكل تقييم';
+
+  @override
+  String get studentInsightsGroupNoStudyLabel => 'بلا جلسات مسجّلة';
+
+  @override
+  String get studentInsightsAdviceError => 'تعذّر تحميل نصائحك الآن.';
+
+  @override
+  String get studentInsightsNoAdvice => 'لا توجد نصائح مخصصة لعرضها الآن.';
 }

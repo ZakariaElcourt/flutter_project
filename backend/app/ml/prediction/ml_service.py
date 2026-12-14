@@ -11,6 +11,9 @@ from typing import Any
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.linear_model import LinearRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.utils.validation import check_is_fitted
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -19,6 +22,7 @@ from app.ml.prediction.shared_regression import SharedRegression, load_shared_re
 from app.ml.prediction.shared_tree import SharedTree, load_shared_tree
 from app.ml.preprocessing.data_preprocessor import (
     MODEL_FEATURE_COLUMNS,
+    REGRESSION_FEATURE_COLUMNS,
     build_module_feature_frame,
     build_next_prediction_features,
     build_regression_dataset,
@@ -38,13 +42,17 @@ from app.schemas.ai import (
     AIModelTrainingResult,
     AIStatusResponse,
     AITrainingResponse,
+    ClusterPerformance,
     ClusterProfile,
+    ClusterReason,
+    ClusterStudyPattern,
     DecisionTreeResponse,
     FeatureImportance,
     KMeansResponse,
     LinearRegressionPrediction,
     ModuleClassification,
     ModuleCluster,
+    ModuleObservation,
     PedagogicalPriority,
 )
 from app.services.calculation_service import CalculationDatabaseError
@@ -123,10 +131,10 @@ def _model_path(model_key: str, user_id: int) -> Path:
 
 def _load_model(model_key: str, user_id: int) -> dict[str, Any] | None:
     model_path = _model_path(model_key, user_id)
-    if not model_path.exists():
-        return None
     try:
         payload = joblib.load(model_path)
+    except FileNotFoundError:
+        return None
     except (
         OSError,
         EOFError,
@@ -134,6 +142,9 @@ def _load_model(model_key: str, user_id: int) -> dict[str, Any] | None:
         TypeError,
         AttributeError,
         ImportError,
+        IndexError,
+        KeyError,
+        OverflowError,
         pickle.UnpicklingError,
     ) as exc:
         raise MLModelLoadError(
@@ -148,7 +159,82 @@ def _load_model(model_key: str, user_id: int) -> dict[str, Any] | None:
         raise MLModelLoadError(
             f"Le fichier du modèle « {MODEL_NAMES[model_key]} » est invalide."
         )
+    if model_key in ("decision_tree", "linear_regression"):
+        try:
+            _validate_personal_predictor(model_key, payload)
+        except (ValueError, TypeError, AttributeError, OverflowError) as exc:
+            raise MLModelLoadError(
+                f"Le modèle sauvegardé « {MODEL_NAMES[model_key]} » est incompatible."
+            ) from exc
     return payload
+
+
+def _validate_personal_predictor(model_key: str, payload: dict[str, Any]) -> None:
+    """Vérifie le contrat des artefacts personnels avant de les annoncer."""
+    metadata = payload["metadata"]
+    sample_count = metadata.get("training_sample_count", 0)
+    metrics = metadata.get("metrics", {})
+    if (
+        type(sample_count) is not int
+        or sample_count < 0
+        or not isinstance(metrics, dict)
+        or any(
+            not isinstance(name, str)
+            or type(value) not in (int, float)
+            or not np.isfinite(float(value))
+            for name, value in metrics.items()
+        )
+        or (
+            metadata.get("methodology") is not None
+            and not isinstance(metadata["methodology"], str)
+        )
+    ):
+        raise ValueError("Métadonnées de prédiction invalides.")
+    _read_metadata_datetime(metadata)
+
+    artifact = payload["artifact"]
+    if model_key == "decision_tree":
+        if not isinstance(artifact, DecisionTreeClassifier):
+            raise ValueError("Classificateur attendu.")
+        estimator = artifact
+        columns = MODEL_FEATURE_COLUMNS
+        check_is_fitted(estimator, attributes=["tree_", "classes_"])
+        if (
+            estimator.n_outputs_ != 1
+            or not set(estimator.classes_).issubset({"HIGH", "MEDIUM", "LOW"})
+            or not np.isfinite(estimator.feature_importances_).all()
+        ):
+            raise ValueError("Classes ou importance non valides.")
+    else:
+        if not isinstance(artifact, dict) or not isinstance(
+            artifact.get("estimator"), LinearRegression
+        ):
+            raise ValueError("Régression linéaire attendue.")
+        estimator = artifact["estimator"]
+        columns = REGRESSION_FEATURE_COLUMNS
+        if tuple(artifact.get("feature_columns", ())) != columns:
+            raise ValueError("Variables de régression incompatibles.")
+        check_is_fitted(estimator, attributes=["coef_", "intercept_"])
+        if (
+            np.shape(estimator.coef_) != (len(columns),)
+            or np.ndim(estimator.intercept_) != 0
+            or not np.isfinite(estimator.coef_).all()
+            or not np.isfinite(estimator.intercept_)
+        ):
+            raise ValueError("Coefficients de régression non valides.")
+    if estimator.n_features_in_ != len(columns) or tuple(
+        getattr(estimator, "feature_names_in_", columns)
+    ) != columns:
+        raise ValueError("Variables du modèle incompatibles.")
+
+
+def _load_personal_predictor(model_key: str, user_id: int) -> dict[str, Any] | None:
+    """L'archive n'est pas modifiée; le repli partagé est géré par l'appelant."""
+    try:
+        return _load_model(model_key, user_id)
+    except MLModelLoadError:
+        logger.warning("Modèle personnel %s inutilisable; tentative de repli OULAD.", model_key)
+        return None
 
 
 def _save_model(
@@ -222,7 +308,8 @@ def _load_shared_tree() -> SharedTree | None:
 
 
 def _status_for_model(model_key: str, user_id: int) -> AIModelStatus:
-    payload = _load_model(model_key, user_id)
+    loader = _load_model if model_key == "kmeans" else _load_personal_predictor
+    payload = loader(model_key, user_id)
     if payload is None and model_key == "decision_tree":
         tree = _load_shared_tree()
         if tree is not None:
@@ -272,10 +359,24 @@ def _status_for_model(model_key: str, user_id: int) -> AIModelStatus:
     )
 
 
-def get_ai_status(user_id: int) -> AIStatusResponse:
-    """Retourne l'état local des modèles sans bloquer l'initialisation FastAPI."""
+def get_ai_status(
+    db: Session,
+    user_id: int,
+    *,
+    clusters: KMeansResponse | None = None,
+) -> AIStatusResponse:
+    """Distingue modèles prédictifs sauvegardés et analyse descriptive actuelle."""
     regression = _status_for_model("linear_regression", user_id)
     tree = _status_for_model("decision_tree", user_id)
+    if clusters is None:
+        clusters = get_module_clusters(db, user_id)
+    try:
+        archived = _status_for_model("kmeans", user_id)
+        last_archived_at = archived.last_trained_at
+    except MLModelLoadError:
+        # Une ancienne archive illisible ne bloque pas les groupes actuels.
+        logger.warning("Archive K-Means illisible.", exc_info=True)
+        last_archived_at = None
     return AIStatusResponse(
         data_source=(
             f"{DATA_SOURCE} {SHARED_REGRESSION_SOURCE}"
@@ -284,7 +385,19 @@ def get_ai_status(user_id: int) -> AIStatusResponse:
         ),
         decision_tree=tree,
         linear_regression=regression,
-        kmeans=_status_for_model("kmeans", user_id),
+        kmeans=AIModelStatus(
+            model_name=clusters.model_name,
+            trained=clusters.available,
+            available=clusters.available,
+            training_sample_count=clusters.training_sample_count,
+            last_trained_at=last_archived_at,
+            metrics=clusters.metrics,
+            methodology=(
+                "Les groupes sont ajustés sur les modules actuels du compte. "
+                "La date indique le dernier entraînement sauvegardé, s'il existe."
+            ),
+            message=clusters.explanation,
+        ),
     )
 
 
@@ -316,6 +429,17 @@ def _training_result(
             message=outcome.message,
         )
 
+    if model_key == "kmeans":
+        return AIModelTrainingResult(
+            model_name=MODEL_NAMES[model_key],
+            trained_this_run=False,
+            available=False,
+            training_sample_count=outcome.training_sample_count,
+            last_trained_at=None,
+            metrics=outcome.metrics,
+            methodology=outcome.methodology,
+            message=outcome.message,
+        )
     current_status = _status_for_model(model_key, user_id)
     previous_status = current_status if current_status.available else None
     message = outcome.message
@@ -374,10 +498,8 @@ def _classification_context(row: dict[str, Any]) -> list[str]:
     average = float(row["average_score"])
     trend = float(row["trend"]) if pd.notna(row["trend"]) else None
     context: list[str] = []
-    if average < 10:
-        context.append(f"Moyenne faible: {average:.2f}/20 (< 10/20).")
-    elif average < 12:
-        context.append(f"Moyenne à renforcer: {average:.2f}/20 (< 12/20).")
+    if average < 12:
+        context.append(f"Moyenne faible: {average:.2f}/20 (< 12/20).")
     else:
         context.append(f"Moyenne actuelle: {average:.2f}/20.")
 
@@ -474,7 +596,7 @@ def get_decision_tree_predictions(
     user_id: int,
 ) -> DecisionTreeResponse:
     """Classe les modules évalués et fournit contexte, importances et limites."""
-    payload = _load_model("decision_tree", user_id)
+    payload = _load_personal_predictor("decision_tree", user_id)
     if payload is None:
         shared_tree = _load_shared_tree()
         if shared_tree is not None:
@@ -607,7 +729,7 @@ def predict_module_score(
         raise AIModuleNotFoundError(f"Le module {module_id} est introuvable.")
 
     history = _load_module_assessments(db, module_id, user_id)
-    payload = _load_model("linear_regression", user_id)
+    payload = _load_personal_predictor("linear_regression", user_id)
     metadata = payload["metadata"] if payload is not None else {}
     training_sample_count = int(metadata.get("training_sample_count", 0))
     last_trained_at = (
@@ -690,169 +812,158 @@ def predict_module_score(
     )
 
 
-def _cluster_interpretation(
-    average: float,
-    trend: float,
-    effort_description: str,
-) -> str:
-    if average < 10 or trend <= -3:
-        performance = "Modules nécessitant davantage de travail"
-    elif average >= 14 and trend >= 0:
-        performance = "Bonnes performances et acquis solides"
-    else:
-        performance = "Performances moyennes ou acquis à consolider"
-    return f"{performance}; volume d'étude {effort_description} par évaluation"
+_PERFORMANCE_LABELS = {
+    "needs_review": "Modules à revoir en priorité",
+    "solid": "Résultats solides",
+    "consolidate": "Acquis à consolider",
+}
+_STUDY_LABELS = {
+    "unrecorded": "aucune séance enregistrée",
+    "lower": "temps de révision par note plus faible que dans les autres groupes",
+    "higher": "temps de révision par note plus élevé que dans les autres groupes",
+    "comparable": "temps de révision renseigné, sans contraste marqué",
+    "intermediate": "temps de révision par note intermédiaire",
+}
 
 
-def _effort_descriptions(centers: np.ndarray) -> list[str]:
-    effort_per_assessment = [
-        float(center[2] / center[3]) if center[3] > 0 else 0.0
-        for center in centers
+def _cluster_performance(average: float, trend: float) -> ClusterPerformance:
+    if average < 12 or trend <= -3:
+        return "needs_review"
+    if average >= 14 and trend >= 0:
+        return "solid"
+    return "consolidate"
+
+
+def _study_patterns(centers: np.ndarray) -> list[ClusterStudyPattern]:
+    effort = [
+        float(minutes / count) if minutes > 0 and count > 0 else 0.0
+        for _, _, minutes, count, _ in centers
     ]
-    minimum = min(effort_per_assessment)
-    maximum = max(effort_per_assessment)
-    if np.isclose(minimum, maximum):
-        return ["comparable aux autres profils"] * len(effort_per_assessment)
-
-    descriptions = []
-    for effort in effort_per_assessment:
-        if np.isclose(effort, minimum):
-            descriptions.append("relativement faible")
-        elif np.isclose(effort, maximum):
-            descriptions.append("relativement soutenu")
+    recorded = [value for value in effort if not np.isclose(value, 0.0)]
+    if not recorded:
+        return ["unrecorded"] * len(effort)
+    minimum, maximum = min(recorded), max(recorded)
+    patterns: list[ClusterStudyPattern] = []
+    for value in effort:
+        if np.isclose(value, 0.0):
+            patterns.append("unrecorded")
+        elif np.isclose(minimum, maximum):
+            patterns.append("comparable")
+        elif np.isclose(value, minimum):
+            patterns.append("lower")
+        elif np.isclose(value, maximum):
+            patterns.append("higher")
         else:
-            descriptions.append("intermédiaire")
-    return descriptions
+            patterns.append("intermediate")
+    return patterns
 
 
-def get_module_clusters(db: Session, user_id: int) -> KMeansResponse:
-    """Attribue les clusters et les nomme selon leurs centroïdes réels."""
-    payload = _load_model("kmeans", user_id)
-    if payload is None:
+def get_module_clusters(
+    db: Session,
+    user_id: int,
+    *,
+    module_frame: pd.DataFrame | None = None,
+) -> KMeansResponse:
+    """Groupe les modules actuels, sans écrire ni réutiliser de centroïdes anciens."""
+    if module_frame is None:
+        module_frame = build_module_feature_frame(db, user_id)
+    eligible, _ = get_model_feature_matrix(module_frame, minimum_assessments=2)
+    outcome = train_kmeans(module_frame)
+    has_study_sessions = bool((eligible["study_session_count"] > 0).any())
+    if outcome.artifact is None:
+        reason: ClusterReason
+        if not bool(module_frame["average_score"].notna().any()):
+            reason = "no_grades"
+        elif outcome.training_sample_count < 3:
+            reason = "insufficient_modules"
+        else:
+            reason = "insufficient_variety"
         return KMeansResponse(
             available=False,
             model_name=MODEL_NAMES["kmeans"],
-            training_sample_count=0,
+            training_sample_count=outcome.training_sample_count,
             cluster_count=None,
             modules=[],
             profiles=[],
-            explanation=(
-                "Aucun modèle K-Means sauvegardé; il faut au moins trois "
-                "modules suffisamment documentés pour le réglage par défaut."
-            ),
+            explanation=outcome.message,
             data_source=DATA_SOURCE,
+            reason=reason,
+            has_study_sessions=has_study_sessions,
         )
 
-    metadata = payload["metadata"]
-    bundle = payload["artifact"]
+    bundle = outcome.artifact
     model = bundle["estimator"]
-    scaler = bundle["scaler"]
-    module_frame = build_module_feature_frame(db, user_id)
-    eligible, features = get_model_feature_matrix(
-        module_frame,
-        minimum_assessments=2,
-    )
+    raw_centers = bundle["scaler"].inverse_transform(model.cluster_centers_)
     profiles: list[ClusterProfile] = []
-    if not eligible.empty:
-        raw_centers = scaler.inverse_transform(model.cluster_centers_)
-        effort_descriptions = _effort_descriptions(raw_centers)
-        for cluster_id, (center, effort_description) in enumerate(
-            zip(raw_centers, effort_descriptions, strict=True)
-        ):
-            center_values = {
-                name: float(value)
-                for name, value in zip(
-                    MODEL_FEATURE_COLUMNS,
-                    center,
-                    strict=True,
-                )
-            }
-            interpretation = _cluster_interpretation(
-                center_values["average_score"],
-                center_values["trend"],
-                effort_description,
+    for cluster_id, (center, study_pattern) in enumerate(
+        zip(raw_centers, _study_patterns(raw_centers), strict=True)
+    ):
+        average, trend, minutes, assessments, deviation = map(float, center)
+        performance = _cluster_performance(average, trend)
+        profiles.append(
+            ClusterProfile(
+                cluster_id=cluster_id,
+                interpretation=f"{_PERFORMANCE_LABELS[performance]} ; {_STUDY_LABELS[study_pattern]}.",
+                average_score=round(average, 2),
+                trend=round(trend, 2),
+                total_study_minutes=round(minutes, 2),
+                assessment_count=round(assessments, 2),
+                score_std=round(deviation, 2),
+                performance=performance,
+                study_pattern=study_pattern,
             )
-            profiles.append(
-                ClusterProfile(
-                    cluster_id=cluster_id,
-                    interpretation=interpretation,
-                    average_score=round(center_values["average_score"], 2),
-                    trend=round(center_values["trend"], 2),
-                    total_study_minutes=round(
-                        center_values["total_study_minutes"],
-                        2,
-                    ),
-                    assessment_count=round(
-                        center_values["assessment_count"],
-                        2,
-                    ),
-                    score_std=round(center_values["score_std"], 2),
-                )
-            )
-
-    modules: list[ModuleCluster] = []
-    if not eligible.empty:
-        model_features = features.loc[:, bundle["feature_columns"]]
-        cluster_ids = model.predict(scaler.transform(model_features))
-        interpretations = {
-            profile.cluster_id: profile.interpretation for profile in profiles
-        }
-        modules = [
-            ModuleCluster(
-                module_id=int(row["module_id"]),
-                module_name=str(row["module_name"]),
-                cluster_id=int(cluster_id),
-                interpretation=interpretations[int(cluster_id)],
-            )
-            for row, cluster_id in zip(
-                eligible.to_dict(orient="records"),
-                cluster_ids,
-                strict=True,
-            )
-        ]
-
-    explanation = (
-        "Chaque profil est interprété à partir de la moyenne et de la tendance "
-        "du centroïde après retour aux unités originales; l'identifiant du "
-        "cluster ne définit pas son niveau."
-    )
-    if eligible.empty:
-        explanation = (
-            "Le modèle est chargé, mais aucun module avec au moins deux "
-            "évaluations n'est actuellement disponible pour l'affectation."
         )
+
+    modules = [
+        ModuleCluster(
+            module_id=int(row.module_id),
+            module_name=str(row.module_name),
+            cluster_id=int(cluster_id),
+            interpretation=profiles[int(cluster_id)].interpretation,
+        )
+        for row, cluster_id in zip(
+            eligible.itertuples(index=False), model.labels_, strict=True
+        )
+    ]
     return KMeansResponse(
         available=True,
         model_name=MODEL_NAMES["kmeans"],
-        training_sample_count=int(metadata.get("training_sample_count", 0)),
+        training_sample_count=outcome.training_sample_count,
         cluster_count=int(model.n_clusters),
-        metrics=metadata.get("metrics", {}),
+        metrics=outcome.metrics,
         modules=modules,
         profiles=profiles,
-        explanation=explanation,
+        explanation=(
+            "Groupes descriptifs calculés sur les modules actuels du compte. "
+            "Le profil décrit les notes et les séances enregistrées, "
+            "pas les capacités de l'étudiant."
+        ),
         data_source=DATA_SOURCE,
+        has_study_sessions=has_study_sessions,
     )
 
 
 def get_ai_insights(db: Session, user_id: int) -> AIInsightsResponse:
     """Assemble les sorties disponibles et rappelle leurs limites."""
-    status = get_ai_status(user_id)
+    module_frame = build_module_feature_frame(db, user_id)
+    clusters = get_module_clusters(db, user_id, module_frame=module_frame)
+    status = get_ai_status(db, user_id, clusters=clusters)
     decision_tree = get_decision_tree_predictions(db, user_id)
-    clusters = get_module_clusters(db, user_id)
-    try:
-        module_ids = list(
-            db.scalars(            select(Module.id)
-            .where(Module.user_id == user_id)
-            .order_by(Module.id)).all()
+    observations = [
+        ModuleObservation(
+            module_id=int(row.module_id),
+            module_name=str(row.module_name),
+            average_score=float(row.average_score) if pd.notna(row.average_score) else None,
+            trend=float(row.trend) if pd.notna(row.trend) else None,
+            total_study_minutes=int(row.total_study_minutes),
+            study_session_count=int(row.study_session_count),
+            recent_scores=list(row.recent_scores),
         )
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise CalculationDatabaseError(
-            "Impossible de charger les modules pour la synthèse ML."
-        ) from exc
+        for row in module_frame.itertuples(index=False)
+    ]
     predictions = [
-        predict_module_score(db, module_id, user_id)
-        for module_id in module_ids
+        predict_module_score(db, observation.module_id, user_id)
+        for observation in observations
     ]
     return AIInsightsResponse(
         data_source=status.data_source,
@@ -861,6 +972,7 @@ def get_ai_insights(db: Session, user_id: int) -> AIInsightsResponse:
         linear_regression=status.linear_regression,
         regression_predictions=predictions,
         clusters=clusters,
+        module_observations=observations,
         limitations=(
             [*_SHR_TREE_LIMITS, *_LIMITATIONS[1:]]
             if decision_tree.label_source == SHARED_TREE_LABEL_SOURCE

@@ -28,6 +28,16 @@ class _MemStorage implements TokenStorage {
 }
 
 void main() {
+  test('FR EN AR use the same pedagogical threshold', () async {
+    for (final language in ['fr', 'en', 'ar']) {
+      final copy = await AppLocalizations.delegate.load(Locale(language));
+      expect(copy.weakModuleReason, contains('12/20'));
+      expect(copy.recommendationsExplanation, contains('12/20'));
+      final reason = copy.recommendationReasonBelowTwelve('11.99');
+      expect(reason, contains(language == 'ar' ? '12 من 20' : '12/20'));
+    }
+  });
+
   test(
     'AppLocalizations supports fr, en, ar and translates keys + plurals',
     () async {

@@ -1,18 +1,38 @@
-# Local application configuration and data
+# Local configuration and private credentials at any depth
 .env
 .env.*
 !.env.example
-*.db
-*.db-*
-*.sqlite
-*.sqlite-*
-*.sqlite3
-*.sqlite3-*
-*.provenance.json
-backend/uploads/
-backend/venv/
-dataset/studentVle.csv
-android/key.properties
-**/local.properties
+*.pem
+*.key
+*.p12
+*.pfx
 *.jks
 *.keystore
+key.properties
+secrets/
+credentials.json
+service-account*.json
+
+# SQLite databases, snapshots and temporary journals
+*.db
+*.db-*
+*.db.*
+*.sqlite
+*.sqlite-*
+*.sqlite.*
+*.sqlite3
+*.sqlite3-*
+*.sqlite3.*
+
+# User content and local model artifacts
+uploads/
+avatars/
+private_documents/
+private_exports/
+*.joblib
+*.pkl
+*.pickle
+
+# Review locally recorded media before distributing it
+/demonstration/captures/
+/demonstration/*.mp4

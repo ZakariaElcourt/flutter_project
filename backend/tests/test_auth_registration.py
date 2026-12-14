@@ -2,11 +2,14 @@
 
 from pathlib import Path
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from sqlalchemy import URL, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.database.base import Base
+from app.database.connection import get_db
+from app.main import app
 from app.models import StudentProfile
 from app.schemas.auth import RegistrationRequest
 from app.services.auth_service import register_user
@@ -113,3 +116,37 @@ def test_register_user_creates_isolated_profile_and_preserves_legacy(
     assert updated_a.language == "en"
     assert get_user_preferences(db, user_b.id).theme == "system"
     assert get_user_preferences(db, user_b.id).language == "fr"
+
+
+
+@pytest.mark.parametrize(
+    ("route", "password"),
+    [("/auth/register", "audit-422"), ("/auth/login", "test-secret-" * 15)],
+)
+def test_http_validation_does_not_echo_credentials(
+    db: Session, caplog: pytest.LogCaptureFixture, route: str, password: str
+) -> None:
+    def override_db():
+        yield db
+
+    app.dependency_overrides[get_db] = override_db
+    try:
+        with caplog.at_level("DEBUG"):
+            response = TestClient(app).post(
+                route,
+                json={
+                    "full_name": "Synthetic Audit",
+                    "email": "private-fixture.invalid",
+                    "password": password,
+                },
+            )
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+    assert response.status_code == 422
+    errors = response.json()["detail"]
+    assert {"email", "password"} <= {error["loc"][-1] for error in errors}
+    assert all(set(error) == {"type", "loc", "msg"} for error in errors)
+    for sensitive in (password, "private-fixture.invalid"):
+        assert sensitive not in response.text
+        assert sensitive not in caplog.text

@@ -84,6 +84,8 @@ def build_module_feature_frame(db: Session, user_id: int) -> pd.DataFrame:
                 "average_score": item.average,
                 "trend": item.evolution,
                 "total_study_minutes": item.total_study_duration,
+                "study_session_count": item.study_session_count,
+                "recent_scores": tuple(scores[-8:]),
                 "assessment_count": item.assessment_count,
                 "score_std": float(np.std(scores)) if scores else None,
                 "coefficient": item.coefficient,
@@ -95,6 +97,8 @@ def build_module_feature_frame(db: Session, user_id: int) -> pd.DataFrame:
             "module_id",
             "module_name",
             *MODULE_FEATURE_COLUMNS,
+            "study_session_count",
+            "recent_scores",
         ),
     )
 

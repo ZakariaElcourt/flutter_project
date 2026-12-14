@@ -4,9 +4,10 @@ from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 
+import joblib
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import URL, create_engine
+from sqlalchemy import URL, create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.database.base import Base
@@ -17,6 +18,7 @@ from app.ml.preprocessing.data_preprocessor import (
     build_module_feature_frame,
     build_regression_dataset,
 )
+from app.models import User
 from tests.auth_test_utils import authenticated_headers
 
 
@@ -86,6 +88,8 @@ def _create_assessments(
     client: TestClient,
     module_id: int,
     scores: list[float],
+    *,
+    study_duration: int = 30,
 ) -> None:
     for day, score in enumerate(scores, start=1):
         response = client.post(
@@ -95,7 +99,7 @@ def _create_assessments(
                 "title": f"Évaluation {day}",
                 "score": score,
                 "assessment_date": f"2026-01-{day:02d}",
-                "study_duration": 30,
+                "study_duration": study_duration,
             },
         )
         assert response.status_code == 201
@@ -238,9 +242,9 @@ def test_kmeans_trains_and_interprets_centroids_not_cluster_numbers(
     assert clusters.status_code == 200
     result = clusters.json()
     assert result["available"] is True
-    assert result["cluster_count"] == 3
+    assert result["cluster_count"] == 2
     assert {item["module_id"] for item in result["modules"]} == set(module_ids)
-    assert len(result["profiles"]) == 3
+    assert len(result["profiles"]) == 2
     assert all(profile["interpretation"] for profile in result["profiles"])
 
 
@@ -439,3 +443,94 @@ def test_invalid_shared_oulad_tree_is_unavailable(
     monkeypatch.setattr(ml_service, "SHARED_TREE_PATH", path)
     assert not client.get("/ai/status").json()["decision_tree"]["available"]
     assert not client.get("/ai/decision-tree").json()["available"]
+
+@pytest.mark.parametrize("bad_artifact", ["unreadable", "invalid_schema", "incompatible"])
+def test_bad_personal_artifacts_use_shared_without_affecting_other_accounts(
+    client: TestClient,
+    test_database: sessionmaker[Session],
+    monkeypatch: pytest.MonkeyPatch,
+    bad_artifact: str,
+) -> None:
+    pretrained = Path(ml_service.__file__).resolve().parents[1] / "pretrained"
+    monkeypatch.setattr(
+        ml_service, "SHARED_REGRESSION_PATH", pretrained / "oulad_next_grade.json"
+    )
+    monkeypatch.setattr(
+        ml_service, "SHARED_TREE_PATH", pretrained / "oulad_first_two_tree.json"
+    )
+    ids = _create_three_profiles(client)
+    with test_database() as session:
+        owner_id = session.scalar(select(User.id).where(User.email == "owner@example.test"))
+    assert owner_id is not None
+
+    originals = {}
+    for model_key in ("decision_tree", "linear_regression"):
+        archive = ml_service._model_path(model_key, owner_id)
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        if bad_artifact == "unreadable":
+            archive.write_bytes(b"not a joblib file")
+        elif bad_artifact == "invalid_schema":
+            joblib.dump({"artifact": None}, archive)
+        else:
+            joblib.dump({"artifact": object(), "metadata": {}}, archive)
+        originals[archive] = archive.read_bytes()
+
+
+    other = TestClient(client.app, headers=authenticated_headers(
+        test_database, email="fallback-peer@example.test"
+    ))
+    try:
+        peer_ids = _create_three_profiles(other)
+        assert other.post("/ai/train").json()["decision_tree"]["trained_this_run"]
+        expected = [
+            ("/ai/status", client.get("/ai/status")),
+            ("/ai/decision-tree", client.get("/ai/decision-tree")),
+            (f"/ai/predict/{ids[0]}", client.get(f"/ai/predict/{ids[0]}")),
+            ("/ai/insights", client.get("/ai/insights")),
+        ]
+        assert all(result.status_code == 200 for _, result in expected)
+        status, tree, prediction, insights = (r.json() for _, r in expected)
+        assert status["decision_tree"]["model_name"] == ml_service.SHARED_TREE_NAME
+        assert status["linear_regression"]["model_name"] == ml_service.SHARED_REGRESSION_NAME
+        assert tree["model_name"] == ml_service.SHARED_TREE_NAME
+        assert {row["module_id"] for row in tree["classifications"]} == set(ids)
+        assert prediction["prediction_available"]
+        assert prediction["model_name"] == ml_service.SHARED_REGRESSION_NAME
+        assert insights["clusters"]["available"]
+        assert insights["decision_tree"] == tree
+        assert insights["regression_predictions"][0]["data_source"] == prediction["data_source"]
+        assert other.get("/ai/status").json()["decision_tree"]["model_name"] != ml_service.SHARED_TREE_NAME
+        assert {row["module_id"] for row in other.get("/ai/decision-tree").json()["classifications"]} == set(peer_ids)
+        assert other.get(f"/ai/predict/{ids[0]}").status_code == 404
+        assert all(path.read_bytes() == content for path, content in originals.items())
+    finally:
+        other.close()
+
+
+def test_unreadable_artifacts_without_shared_do_not_invent_results(client: TestClient) -> None:
+    ids = _create_three_profiles(client)
+    # Only the temporary model folder is patched by the test fixture.
+    assert client.post("/ai/train").status_code == 200
+    for model_key in ("decision_tree", "linear_regression"):
+        matches = list(ml_service.MODEL_DIR.glob(f"*/{ml_service.MODEL_FILENAMES[model_key]}"))
+        if matches:
+            assert len(matches) == 1
+            matches[0].write_bytes(b"not a joblib file")
+        else:
+            owner_dirs = list(ml_service.MODEL_DIR.iterdir())
+            assert len(owner_dirs) == 1
+            (owner_dirs[0] / ml_service.MODEL_FILENAMES[model_key]).write_bytes(
+                b"not a joblib file"
+            )
+    response = client.get("/ai/insights")
+    assert response.status_code == 200
+    insights = response.json()
+    assert not insights["models"]["decision_tree"]["available"]
+    assert not insights["models"]["linear_regression"]["available"]
+    assert insights["decision_tree"]["classifications"] == []
+    assert insights["clusters"]["available"]
+    assert len(insights["regression_predictions"]) == len(ids)
+    assert all(
+        not item["prediction_available"] and item["predicted_score"] is None
+        for item in insights["regression_predictions"]
+    )

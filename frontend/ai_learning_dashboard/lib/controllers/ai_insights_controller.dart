@@ -2,19 +2,25 @@ import 'package:flutter/foundation.dart';
 
 import '../models/ai_insights_models.dart';
 import '../models/api/ai_models.dart';
+import '../models/api/recommendation_model.dart';
 import '../models/module_models.dart';
 import '../services/ai_insights_repository.dart';
 import '../services/modules_repository.dart';
+import '../services/recommendations_repository.dart';
 
 class AiInsightsController extends ChangeNotifier {
   AiInsightsController({
     required AiInsightsRepository aiInsightsRepository,
     required ModulesRepository moduleCatalogRepository,
+    this.recommendationsRepository,
   }) : _repository = aiInsightsRepository,
        _modulesRepository = moduleCatalogRepository;
 
   final AiInsightsRepository _repository;
   final ModulesRepository _modulesRepository;
+  final RecommendationsRepository? recommendationsRepository;
+  List<RecommendationModel> _recommendations = const [];
+  bool _recommendationsFailed = false;
 
   AiInsightsSnapshot? _snapshot;
   List<AcademicModule> _modules = const [];
@@ -30,9 +36,20 @@ class AiInsightsController extends ChangeNotifier {
   bool _isTraining = false;
   int _loadRequestId = 0;
   int _predictionRequestId = 0;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _loadRequestId++;
+    _predictionRequestId++;
+    super.dispose();
+  }
 
   AiInsightsSnapshot? get snapshot => _snapshot;
   List<AcademicModule> get modules => _modules;
+  List<RecommendationModel> get recommendations => _recommendations;
+  bool get recommendationsFailed => _recommendationsFailed;
   AITrainingModel? get trainingResult => _trainingResult;
   ScorePredictionModel? get modulePrediction => _modulePrediction;
   int? get selectedModuleId => _selectedModuleId;
@@ -49,8 +66,14 @@ class AiInsightsController extends ChangeNotifier {
     _isLoading = true;
     _errorMessage = null;
     _moduleErrorMessage = null;
+    _recommendationsFailed = false;
+    _modulePrediction = null;
+    _predictionErrorMessage = null;
+    _isLoadingPrediction = false;
+    _predictionRequestId++;
     notifyListeners();
 
+    final recommendationRequest = _loadRecommendations(requestId);
     try {
       final result = await _repository.fetchInsights();
       if (requestId == _loadRequestId) {
@@ -63,6 +86,7 @@ class AiInsightsController extends ChangeNotifier {
       }
     }
 
+    if (requestId != _loadRequestId) return;
     try {
       final catalog = await _modulesRepository.fetchModules();
       if (requestId == _loadRequestId) {
@@ -74,9 +98,26 @@ class AiInsightsController extends ChangeNotifier {
       }
     }
 
+    await recommendationRequest;
     if (requestId == _loadRequestId) {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> _loadRecommendations(int requestId) async {
+    final repository = recommendationsRepository;
+    if (repository == null) return;
+    try {
+      final result = await repository.fetchRecommendations();
+      if (requestId == _loadRequestId) {
+        _recommendations = result.recommendations;
+      }
+    } catch (_) {
+      if (requestId == _loadRequestId) {
+        _recommendations = const [];
+        _recommendationsFailed = true;
+      }
     }
   }
 
@@ -141,8 +182,10 @@ class AiInsightsController extends ChangeNotifier {
 
     try {
       _trainingResult = await _repository.trainModels();
+      if (_disposed) return;
       notifyListeners();
       await load();
+      if (_disposed) return;
       final moduleId = _selectedModuleId;
       if (moduleId != null && _errorMessage == null) {
         final requestId = ++_predictionRequestId;
@@ -154,7 +197,7 @@ class AiInsightsController extends ChangeNotifier {
       _trainingErrorMessage = error.toString();
     } finally {
       _isTraining = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 }

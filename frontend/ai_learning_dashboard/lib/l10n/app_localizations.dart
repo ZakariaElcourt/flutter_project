@@ -403,7 +403,7 @@ abstract class AppLocalizations {
   /// No description provided for @modulesSearchHint.
   ///
   /// In fr, this message translates to:
-  /// **'Rechercher un module (nom ou code)...'**
+  /// **'Nom ou code du module'**
   String get modulesSearchHint;
 
   /// No description provided for @modulesAdd.
@@ -1093,7 +1093,7 @@ abstract class AppLocalizations {
   /// No description provided for @assessmentStudyMinutesLabel.
   ///
   /// In fr, this message translates to:
-  /// **'Étude (minutes)'**
+  /// **'Durée d\'étude (minutes)'**
   String get assessmentStudyMinutesLabel;
 
   /// No description provided for @assessmentNonNegativeInteger.
@@ -2074,16 +2074,16 @@ abstract class AppLocalizations {
   /// **'Impossible de charger les résultats IA'**
   String get aiLoadErrorTitle;
 
-  /// No description provided for @recommendationsSimulationBadge.
+  /// No description provided for @recommendationsRulesBadge.
   ///
   /// In fr, this message translates to:
-  /// **'Simulation locale · résultat illustratif'**
-  String get recommendationsSimulationBadge;
+  /// **'Résultat illustratif · Conseil fondé sur des règles pédagogiques'**
+  String get recommendationsRulesBadge;
 
   /// No description provided for @recommendationsExplanation.
   ///
   /// In fr, this message translates to:
-  /// **'Les priorités, motifs et actions proviennent de règles pédagogiques simples (moyenne sous 10/20, tendance en baisse). Ils ne constituent pas un diagnostic des capacités de l\'étudiant.'**
+  /// **'Les priorités, motifs et actions proviennent de règles pédagogiques simples (moyenne sous 12/20, tendance en baisse). Ils ne constituent pas un diagnostic des capacités de l\'étudiant.'**
   String get recommendationsExplanation;
 
   /// No description provided for @recommendationsCount.
@@ -2320,12 +2320,6 @@ abstract class AppLocalizations {
   /// **'Une seule évaluation dans la période.'**
   String get recommendationReasonOneGrade;
 
-  /// No description provided for @recommendationReasonBelowTen.
-  ///
-  /// In fr, this message translates to:
-  /// **'La moyenne de {score}/20 est inférieure à 10/20.'**
-  String recommendationReasonBelowTen(String score);
-
   /// No description provided for @recommendationReasonBelowTwelve.
   ///
   /// In fr, this message translates to:
@@ -2491,8 +2485,44 @@ abstract class AppLocalizations {
   /// No description provided for @offlineSnapshot.
   ///
   /// In fr, this message translates to:
-  /// **'Hors connexion · dernières données consultées'**
+  /// **'Hors connexion · Lecture seule. Le serveur est nécessaire pour enregistrer les modifications.'**
   String get offlineSnapshot;
+
+  /// No description provided for @offlineLastSync.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernière actualisation partielle'**
+  String get offlineLastSync;
+
+  /// No description provided for @offlineUnknownSync.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date de synchronisation inconnue'**
+  String get offlineUnknownSync;
+
+  /// No description provided for @offlineLogin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de se connecter. Le serveur doit être accessible pour vérifier vos identifiants. Réessayez lorsque la connexion est rétablie.'**
+  String get offlineLogin;
+
+  /// No description provided for @weakModuleReason.
+  ///
+  /// In fr, this message translates to:
+  /// **'À retravailler · Moyenne inférieure à 12/20'**
+  String get weakModuleReason;
+
+  /// No description provided for @noPriorityTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun conseil prioritaire'**
+  String get noPriorityTitle;
+
+  /// No description provided for @noPriorityBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les notes de cette sélection sont stables ou en hausse. Aucun seuil de révision n’est atteint.'**
+  String get noPriorityBody;
 
   /// No description provided for @remindersTitle.
   ///
@@ -2607,6 +2637,282 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Sélectionnez les modules à comparer.'**
   String get statisticsCompareSelect;
+
+  /// No description provided for @studentInsightsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes analyses intelligentes'**
+  String get studentInsightsTitle;
+
+  /// No description provided for @studentInsightsPriorities.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes priorités de révision'**
+  String get studentInsightsPriorities;
+
+  /// No description provided for @studentInsightsPerformance.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes prochaines performances'**
+  String get studentInsightsPerformance;
+
+  /// No description provided for @studentInsightsProfile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon profil d’apprentissage'**
+  String get studentInsightsProfile;
+
+  /// No description provided for @studentInsightsAdvice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes conseils personnalisés'**
+  String get studentInsightsAdvice;
+
+  /// No description provided for @studentInsightsLoadError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de charger tes analyses pour le moment.'**
+  String get studentInsightsLoadError;
+
+  /// No description provided for @studentInsightsNoModules.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoute un module pour commencer.'**
+  String get studentInsightsNoModules;
+
+  /// No description provided for @studentInsightsNoGrades.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune note enregistrée pour le moment.'**
+  String get studentInsightsNoGrades;
+
+  /// No description provided for @studentInsightsNeedMoreGrades.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il faut au moins deux notes dans un module pour en tirer une indication.'**
+  String get studentInsightsNeedMoreGrades;
+
+  /// No description provided for @studentInsightsPriorityNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un repère pour organiser tes révisions, pas une prédiction d’échec.'**
+  String get studentInsightsPriorityNote;
+
+  /// No description provided for @studentInsightsPriorityHigh.
+  ///
+  /// In fr, this message translates to:
+  /// **'Priorité élevée'**
+  String get studentInsightsPriorityHigh;
+
+  /// No description provided for @studentInsightsPriorityMedium.
+  ///
+  /// In fr, this message translates to:
+  /// **'Priorité moyenne'**
+  String get studentInsightsPriorityMedium;
+
+  /// No description provided for @studentInsightsPriorityLow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Priorité faible'**
+  String get studentInsightsPriorityLow;
+
+  /// No description provided for @studentInsightsCurrentAverage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moyenne actuelle : {value}'**
+  String studentInsightsCurrentAverage(String value);
+
+  /// No description provided for @studentInsightsHighExplanation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce module mérite de passer en premier dans ton planning.'**
+  String get studentInsightsHighExplanation;
+
+  /// No description provided for @studentInsightsMediumExplanation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce module mérite un créneau de révision dans ton planning.'**
+  String get studentInsightsMediumExplanation;
+
+  /// No description provided for @studentInsightsLowExplanation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce module peut passer après tes autres priorités.'**
+  String get studentInsightsLowExplanation;
+
+  /// No description provided for @studentInsightsHighAdvice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprends les notions les moins maîtrisées et refais un exercice corrigé.'**
+  String get studentInsightsHighAdvice;
+
+  /// No description provided for @studentInsightsMediumAdvice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prévois une séance courte et vérifie tes acquis avec quelques exercices.'**
+  String get studentInsightsMediumAdvice;
+
+  /// No description provided for @studentInsightsLowAdvice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entretiens tes acquis avec un rappel régulier.'**
+  String get studentInsightsLowAdvice;
+
+  /// No description provided for @studentInsightsNextGrade.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prochaine note estimée'**
+  String get studentInsightsNextGrade;
+
+  /// No description provided for @studentInsightsEstimate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une estimation, pas une note acquise.'**
+  String get studentInsightsEstimate;
+
+  /// No description provided for @studentInsightsPredictionError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de charger l’estimation pour ce module.'**
+  String get studentInsightsPredictionError;
+
+  /// No description provided for @studentInsightsPredictionUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune estimation disponible pour ce module.'**
+  String get studentInsightsPredictionUnavailable;
+
+  /// No description provided for @studentInsightsRecentGrades.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernières notes, de la plus ancienne à la plus récente'**
+  String get studentInsightsRecentGrades;
+
+  /// No description provided for @studentInsightsTrendStable.
+  ///
+  /// In fr, this message translates to:
+  /// **'La dernière note est stable.'**
+  String get studentInsightsTrendStable;
+
+  /// No description provided for @studentInsightsTrendUp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Évolution de la dernière note : +{value} sur 20.'**
+  String studentInsightsTrendUp(String value);
+
+  /// No description provided for @studentInsightsTrendDown.
+  ///
+  /// In fr, this message translates to:
+  /// **'Évolution de la dernière note : −{value} sur 20.'**
+  String studentInsightsTrendDown(String value);
+
+  /// No description provided for @studentInsightsSimilarModules.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tes résultats et ton rythme sont trop proches pour former des groupes distincts.'**
+  String get studentInsightsSimilarModules;
+
+  /// No description provided for @studentInsightsNeedMoreModules.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renseigne des notes dans plusieurs modules pour comparer leurs profils.'**
+  String get studentInsightsNeedMoreModules;
+
+  /// No description provided for @studentInsightsProfileNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les groupes rapprochent les modules au profil similaire. Ils ne jugent pas tes capacités.'**
+  String get studentInsightsProfileNote;
+
+  /// No description provided for @studentInsightsNoSessions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune séance d’étude enregistrée pour ces modules.'**
+  String get studentInsightsNoSessions;
+
+  /// No description provided for @studentInsightsGroupReview.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résultats à renforcer'**
+  String get studentInsightsGroupReview;
+
+  /// No description provided for @studentInsightsGroupSolid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résultats solides'**
+  String get studentInsightsGroupSolid;
+
+  /// No description provided for @studentInsightsGroupConsolidate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résultats à consolider'**
+  String get studentInsightsGroupConsolidate;
+
+  /// No description provided for @studentInsightsGroupAverage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moyenne des modules : {value}'**
+  String studentInsightsGroupAverage(String value);
+
+  /// No description provided for @studentInsightsGroupLowerStudy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moins de temps d’étude par évaluation que dans les autres groupes.'**
+  String get studentInsightsGroupLowerStudy;
+
+  /// No description provided for @studentInsightsGroupHigherStudy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus de temps d’étude par évaluation que dans les autres groupes.'**
+  String get studentInsightsGroupHigherStudy;
+
+  /// No description provided for @studentInsightsGroupNoStudy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune séance enregistrée dans ce groupe.'**
+  String get studentInsightsGroupNoStudy;
+
+  /// No description provided for @studentInsightsGroupIntermediateStudy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le temps d’étude par évaluation se situe entre celui des autres groupes.'**
+  String get studentInsightsGroupIntermediateStudy;
+
+  /// No description provided for @studentInsightsGroupComparableStudy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le temps d’étude par évaluation est proche de celui des autres groupes.'**
+  String get studentInsightsGroupComparableStudy;
+
+  /// No description provided for @studentInsightsGroupLowerLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moins d’étude par évaluation'**
+  String get studentInsightsGroupLowerLabel;
+
+  /// No description provided for @studentInsightsGroupHigherLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus d’étude par évaluation'**
+  String get studentInsightsGroupHigherLabel;
+
+  /// No description provided for @studentInsightsGroupNoStudyLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans séance enregistrée'**
+  String get studentInsightsGroupNoStudyLabel;
+
+  /// No description provided for @studentInsightsAdviceError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de charger tes conseils pour le moment.'**
+  String get studentInsightsAdviceError;
+
+  /// No description provided for @studentInsightsNoAdvice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun conseil personnalisé à afficher pour le moment.'**
+  String get studentInsightsNoAdvice;
 }
 
 class _AppLocalizationsDelegate

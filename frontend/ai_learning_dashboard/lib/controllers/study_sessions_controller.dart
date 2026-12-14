@@ -48,6 +48,9 @@ class StudySessionsController extends ChangeNotifier {
 
       final modulesResponse = results[0] as ModulesCatalogResponse;
       _modules = modulesResponse.modules;
+      if (!_modules.any((module) => module.id == _selectedModuleId)) {
+        _selectedModuleId = null;
+      }
       _sessions = results[1] as List<StudySessionModel>;
       _status = _sessions.isEmpty
           ? StudySessionsStatus.empty

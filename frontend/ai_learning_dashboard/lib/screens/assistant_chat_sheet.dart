@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 
 import '../services/chat_repository.dart';
 import '../widgets/assistant_markdown.dart';
+import '../theme/app_theme.dart';
+import '../widgets/studio_surface.dart';
 
 class AssistantChatSheet extends StatefulWidget {
   const AssistantChatSheet({
@@ -13,10 +15,12 @@ class AssistantChatSheet extends StatefulWidget {
     required this.repository,
     required this.onConversationChanged,
     this.initialConversation,
+    this.draft,
   });
 
   final ChatRepository repository;
   final String? initialConversation;
+  final String? draft;
   final ValueChanged<String?> onConversationChanged;
 
   static String label(BuildContext context) =>
@@ -35,7 +39,7 @@ class AssistantChatSheet extends StatefulWidget {
 
 class _AssistantChatSheetState extends State<AssistantChatSheet> {
   static const _maxBytes = 5 * 1024 * 1024;
-  final _question = TextEditingController();
+  late final _question = TextEditingController(text: widget.draft);
   final _scroll = ScrollController();
   late final _session = widget.repository.session;
   List<Map<String, dynamic>> _conversations = [];
@@ -110,7 +114,11 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
       _conversation = detail;
     });
     widget.onConversationChanged(chosen);
-    _scrollToLatest();
+    if (ChatRepository.rows(detail?['messages']).isNotEmpty) {
+      _scrollToLatest();
+    } else if (_scroll.hasClients) {
+      _scroll.jumpTo(0);
+    }
   }
 
   Future<String?> _ensureConversation() async {
@@ -125,6 +133,10 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
   void _scrollToLatest() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_active || !_scroll.hasClients) return;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        return;
+      }
       _scroll.animateTo(
         _scroll.position.maxScrollExtent,
         duration: const Duration(milliseconds: 180),
@@ -296,26 +308,73 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
     final mine = message['role'] == 'user';
     final content = message['content']?.toString() ?? '';
     final sources = ChatRepository.rows(message['sources']);
+    final (kind, glyph) = switch (message['mode']) {
+      'student' => (
+        _s('Mes résultats', 'My results', 'نتائجي'),
+        Icons.school_outlined,
+      ),
+      'document' => (
+        _s('Document', 'Document', 'المستند'),
+        Icons.description_outlined,
+      ),
+      'hybrid' => (
+        _s('Cours et résultats', 'Course and results', 'الدرس والنتائج'),
+        Icons.layers_outlined,
+      ),
+      'general' => (
+        _s('Général', 'General', 'عام'),
+        Icons.auto_awesome_rounded,
+      ),
+      _ => (AssistantChatSheet.label(context), Icons.auto_awesome_rounded),
+    };
     return Align(
       alignment: mine
           ? AlignmentDirectional.centerEnd
           : AlignmentDirectional.centerStart,
       child: Container(
-        constraints: BoxConstraints(maxWidth: mine ? 480 : 680),
+        constraints: BoxConstraints(
+          maxWidth: mine
+              ? (MediaQuery.sizeOf(context).width * .78).clamp(0.0, 480.0)
+              : 680,
+        ),
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: mine ? colors.primaryContainer : colors.surfaceContainerLow,
-          border: mine ? null : Border.all(color: colors.outlineVariant),
-          borderRadius: BorderRadius.circular(16),
+          color: mine ? colors.primary : context.semanticColors.surface,
+          border: mine
+              ? null
+              : Border.all(color: context.semanticColors.border),
+          borderRadius: BorderRadiusDirectional.only(
+            topStart: const Radius.circular(20),
+            topEnd: const Radius.circular(20),
+            bottomStart: Radius.circular(mine ? 20 : 6),
+            bottomEnd: Radius.circular(mine ? 6 : 20),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (!mine) ...[
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(glyph, size: 17, color: colors.primary),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      kind,
+                      style: Theme.of(context).textTheme.labelLarge
+                          ?.copyWith(color: colors.primary),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
             if (mine)
               SelectableText(
                 content,
-                style: TextStyle(color: colors.onPrimaryContainer),
+                style: TextStyle(color: colors.onPrimary, height: 1.45),
               )
             else
               AssistantMarkdown(content),
@@ -331,6 +390,7 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
                   ),
                   for (final source in sources)
                     ActionChip(
+                      backgroundColor: context.semanticColors.infoSoft,
                       avatar: const Icon(Icons.description_outlined, size: 16),
                       label: Text(
                         _sourceTitle(source),
@@ -395,7 +455,9 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
     return SafeArea(
       top: false,
       child: AnimatedPadding(
-        duration: const Duration(milliseconds: 120),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 120),
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
@@ -419,19 +481,7 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: colors.primaryContainer,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Icon(
-                              Icons.auto_awesome_outlined,
-                              color: colors.onPrimaryContainer,
-                              size: 21,
-                            ),
-                          ),
+                          const StudioIcon(Icons.auto_awesome_rounded),
                           const SizedBox(width: 10),
                           Expanded(child: title),
                           IconButton(
@@ -448,6 +498,11 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
                         children: [
                           Expanded(
                             child: DropdownButton<String>(
+                              underline: const SizedBox.shrink(),
+                              icon: Icon(
+                                Icons.expand_more_rounded,
+                                color: colors.primary,
+                              ),
                               isExpanded: true,
                               value: _selected,
                               hint: Text(
@@ -582,6 +637,8 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
                     Expanded(
                       child: ListView(
                         controller: _scroll,
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
                         padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
                         children: [
                           if (messages.isEmpty && !_busy) ...[
@@ -593,9 +650,9 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
                             const SizedBox(height: 9),
                             Text(
                               _s(
-                                'Comment puis-je t?aider ?',
+                                'Comment puis-je t’aider ?',
                                 'How can I help?',
-                                '??? ?????? ????????',
+                                'كيف يمكنني مساعدتك؟',
                               ),
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
@@ -616,6 +673,8 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
                               children: [
                                 for (final item in suggestions)
                                   ActionChip(
+                                    backgroundColor:
+                                        context.semanticColors.surface,
                                     avatar: const Icon(
                                       Icons.arrow_outward,
                                       size: 16,
@@ -644,6 +703,11 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: DropdownButton<String>(
+                        underline: const SizedBox.shrink(),
+                        icon: Icon(
+                          Icons.expand_more_rounded,
+                          color: colors.primary,
+                        ),
                         value: _mode,
                         isExpanded: true,
                         onChanged: _busy
@@ -708,8 +772,13 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
                           meta: true,
                         ): _send,
                       },
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+                      child: Container(
+                        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        padding: const EdgeInsets.all(5),
+                        decoration: Studio.panel(
+                          context,
+                          accent: colors.primary,
+                        ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
@@ -720,7 +789,10 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
                                 'إرفاق مستند',
                               ),
                               onPressed: _busy ? null : _pickFile,
-                              icon: const Icon(Icons.attach_file),
+                              icon: Icon(
+                                Icons.attach_file_rounded,
+                                color: colors.primary,
+                              ),
                             ),
                             Expanded(
                               child: TextField(
@@ -728,7 +800,10 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
                                 controller: _question,
                                 enabled: !_busy,
                                 minLines: 1,
-                                maxLines: 4,
+                                maxLines:
+                                    MediaQuery.viewInsetsOf(context).bottom > 0
+                                    ? 2
+                                    : 4,
                                 maxLength: 2000,
                                 decoration: InputDecoration(
                                   hintText: _s(
@@ -736,7 +811,14 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
                                     'Ask a question…',
                                     'اكتب سؤالك…',
                                   ),
-                                  border: const OutlineInputBorder(),
+                                  filled: false,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  disabledBorder: InputBorder.none,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 14,
+                                  ),
                                   counterText: '',
                                   isDense: true,
                                 ),
@@ -745,7 +827,7 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
                             IconButton.filled(
                               tooltip: _s('Envoyer', 'Send', 'إرسال'),
                               onPressed: _busy ? null : _send,
-                              icon: const Icon(Icons.send),
+                              icon: const Icon(Icons.arrow_upward_rounded),
                             ),
                           ],
                         ),

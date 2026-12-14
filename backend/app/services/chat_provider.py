@@ -7,6 +7,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 _GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+_TRUNCATION_NOTICE = "Réponse interrompue : limite de longueur atteinte."
 
 
 class ChatUnavailable(Exception):
@@ -29,13 +30,13 @@ def provider() -> tuple[str, str, bool]:
 
 def complete(system: str, question: str, history: list[dict]) -> str:
     base, model, _ = provider()
-    key = (os.getenv("API_GEMINI") or os.getenv("GEMINI_API_KEY") or "").strip()
+    key = os.getenv("API_GEMINI", "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
         raise ChatUnavailable("Ajoute API_GEMINI dans backend/.env, puis redémarre FastAPI.")
     try:
         timeout = float(os.getenv("LLM_TIMEOUT", "45"))
         temperature = float(os.getenv("LLM_TEMPERATURE", "0.2"))
-        limit = min(max(int(os.getenv("LLM_MAX_TOKENS", "450")), 32), 2048)
+        limit = min(max(int(os.getenv("LLM_MAX_TOKENS", "1024")), 32), 2048)
         if not all(map(math.isfinite, (timeout, temperature))):
             raise ValueError("non-finite configuration")
         timeout = min(max(timeout, 2.0), 85.0)
@@ -64,18 +65,33 @@ def complete(system: str, question: str, history: list[dict]) -> str:
         candidates = data.get("candidates", [])
         if not candidates or candidates[0].get("finishReason") in {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST"}:
             raise ChatUnavailable("Gemini n’a pas fourni de réponse à cette demande.")
-        parts = candidates[0].get("content", {}).get("parts", [])
+        candidate = candidates[0]
+        truncated = candidate.get("finishReason") == "MAX_TOKENS"
+        parts = candidate.get("content", {}).get("parts", [])
         answer = "\n".join(
             p["text"] for p in parts if isinstance(p, dict) and not p.get("thought") and isinstance(p.get("text"), str)
         ).strip()
         if not answer:
+            if truncated:
+                raise ChatUnavailable("Gemini a atteint la limite de longueur avant de fournir une réponse.")
             raise ChatUnavailable("Gemini n’a pas renvoyé de texte pour cette demande.")
+        if truncated:
+            suffix = "\n\n" + _TRUNCATION_NOTICE
+            return answer[:8000 - len(suffix)].rstrip() + suffix
         return answer[:8000]
     except HTTPError as exc:
         if exc.code == 429:
             raise ChatUnavailable("Le quota Gemini est atteint. Réessaie plus tard.", 429) from exc
-        if exc.code in {400, 401, 403, 404}:
-            raise ChatUnavailable("Gemini a refusé la requête. Vérifie la clé et le modèle dans Google AI Studio.") from exc
+        messages = {
+            400: "Gemini a rejeté la requête. Vérifie son format, les paramètres et la clé.",
+            401: "Gemini a refusé l’authentification. Vérifie la clé côté serveur.",
+            403: "Accès à Gemini refusé. Vérifie les autorisations du projet.",
+            404: "Modèle Gemini introuvable. Vérifie GEMINI_MODEL et sa disponibilité.",
+        }
+        if exc.code in messages:
+            raise ChatUnavailable(messages[exc.code]) from exc
         raise ChatUnavailable("Gemini est temporairement indisponible.") from exc
-    except (URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError) as exc:
+    except TimeoutError as exc:
+        raise ChatUnavailable("Délai de réponse de Gemini dépassé. Réessaie.") from exc
+    except (URLError, AttributeError, ValueError, KeyError, IndexError, TypeError) as exc:
         raise ChatUnavailable("Gemini ne répond pas. Vérifie la connexion Internet ou réessaie.") from exc

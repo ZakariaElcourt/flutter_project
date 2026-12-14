@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import URL, create_engine
+from sqlalchemy import URL, create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.profile import MAX_AVATAR_BYTES
@@ -14,11 +14,12 @@ from app.core.config import settings
 from app.database.base import Base
 from app.database.connection import get_db
 from app.main import app
+from app.models import StudentProfile
 from tests.auth_test_utils import authenticated_headers
 
 
 @pytest.fixture
-def client(tmp_path: Path) -> Iterator[TestClient]:
+def profile_session_factory(tmp_path: Path) -> Iterator[sessionmaker]:
     """Utilise une base isolée pour les tests du profil."""
     test_database = tmp_path / "profile_test.db"
     test_engine = create_engine(
@@ -32,6 +33,16 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
         autocommit=False,
     )
 
+    try:
+        yield test_session_factory
+    finally:
+        test_engine.dispose()
+
+
+@pytest.fixture
+def client(profile_session_factory: sessionmaker) -> Iterator[TestClient]:
+    test_session_factory = profile_session_factory
+
     def override_get_db() -> Iterator[Session]:
         database = test_session_factory()
         try:
@@ -44,7 +55,6 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
         yield TestClient(app, headers=authenticated_headers(test_session_factory))
     finally:
         app.dependency_overrides.pop(get_db, None)
-        test_engine.dispose()
 
 
 def _profile_payload() -> dict[str, str]:
@@ -236,3 +246,78 @@ def test_clearing_avatar_removes_the_stored_file(client: TestClient) -> None:
     assert cleared.status_code == 200
     assert cleared.json()["avatar_url"] is None
     assert not (settings.uploads_dir / avatar_url.removeprefix("/uploads/")).exists()
+
+
+
+def test_only_upload_can_set_a_new_managed_avatar(
+    client: TestClient, profile_session_factory: sessionmaker
+) -> None:
+    assert client.post("/profile/", json=_profile_payload()).status_code == 201
+    url = client.post(
+        "/profile/avatar", files={"file": ("owner.png", _PNG_BYTES, "image/png")}
+    ).json()["avatar_url"]
+    unchanged = client.put("/profile/", json={"full_name": "Ada", "avatar_url": url})
+    assert unchanged.status_code == 200
+    assert unchanged.json()["avatar_url"] == url
+
+    other = authenticated_headers(profile_session_factory, email="other@example.test")
+    other_profile = {**_profile_payload(), "email": "other@example.com"}
+    assert client.post(
+        "/profile/", json={**other_profile, "avatar_url": url}, headers=other
+    ).status_code == 422
+    assert client.post("/profile/", json=other_profile, headers=other).status_code == 201
+    assert client.put("/profile/", json={"avatar_url": url}, headers=other).status_code == 422
+    assert client.get("/profile/", headers=other).json()["avatar_url"] == other_profile["avatar_url"]
+    assert client.get(url).content == _PNG_BYTES
+
+
+@pytest.mark.parametrize("replace", [False, True])
+def test_cleanup_keeps_an_avatar_owned_by_another_account(
+    client: TestClient, profile_session_factory: sessionmaker, replace: bool
+) -> None:
+    assert client.post("/profile/", json=_profile_payload()).status_code == 201
+    owner_url = client.post(
+        "/profile/avatar", files={"file": ("owner.png", _PNG_BYTES, "image/png")}
+    ).json()["avatar_url"]
+
+    other = authenticated_headers(profile_session_factory, email="other@example.test")
+    other_profile = {**_profile_payload(), "email": "other@example.com"}
+    assert client.post("/profile/", json=other_profile, headers=other).status_code == 201
+    # Simule une ancienne référence incorrecte, jamais acceptée par l'API actuelle.
+    with profile_session_factory() as db:
+        legacy = db.scalar(
+            select(StudentProfile).where(StudentProfile.email == other_profile["email"])
+        )
+        assert legacy is not None
+        legacy.avatar_url = owner_url
+        db.commit()
+
+    if replace:
+        changed = client.post(
+            "/profile/avatar",
+            files={"file": ("new.jpeg", _JPEG_BYTES, "image/jpeg")},
+            headers=other,
+        )
+        assert changed.status_code == 200
+        assert changed.json()["avatar_url"] != owner_url
+        assert client.get(changed.json()["avatar_url"]).content == _JPEG_BYTES
+    else:
+        changed = client.put("/profile/", json={"avatar_url": None}, headers=other)
+        assert changed.status_code == 200
+        assert changed.json()["avatar_url"] is None
+
+    assert client.get("/profile/").json()["avatar_url"] == owner_url
+    assert client.get(owner_url).content == _PNG_BYTES
+
+
+def test_replacing_with_an_external_avatar_cleans_only_the_owned_file(
+    client: TestClient,
+) -> None:
+    assert client.post("/profile/", json=_profile_payload()).status_code == 201
+    first = client.post(
+        "/profile/avatar", files={"file": ("owner.png", _PNG_BYTES, "image/png")}
+    ).json()["avatar_url"]
+    changed = client.put("/profile/", json={"avatar_url": _profile_payload()["avatar_url"]})
+    assert changed.status_code == 200
+    assert changed.json()["avatar_url"] == _profile_payload()["avatar_url"]
+    assert client.get(first).status_code == 404

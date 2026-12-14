@@ -1,22 +1,26 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../controllers/ai_insights_controller.dart';
 import '../l10n/l10n.dart';
-import '../models/ai_insights_models.dart';
 import '../models/api/ai_models.dart';
+import '../models/api/recommendation_model.dart';
 import '../models/module_models.dart';
 import '../services/ai_insights_repository.dart';
 import '../services/modules_repository.dart';
+import '../services/recommendations_repository.dart';
 import '../theme/app_theme.dart';
-import '../widgets/app_loading_skeleton.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../widgets/app_loading_skeleton.dart';
+import '../widgets/studio_surface.dart';
 
 class AiInsightsScreen extends StatefulWidget {
   const AiInsightsScreen({
     super.key,
     required this.repository,
     required this.modulesRepository,
+    this.recommendationsRepository,
     this.onOpenRecommendations,
     this.currentNavIndex = 4,
     this.onNavIndexChanged,
@@ -24,6 +28,7 @@ class AiInsightsScreen extends StatefulWidget {
 
   final AiInsightsRepository repository;
   final ModulesRepository modulesRepository;
+  final RecommendationsRepository? recommendationsRepository;
   final VoidCallback? onOpenRecommendations;
   final int currentNavIndex;
   final ValueChanged<int>? onNavIndexChanged;
@@ -41,6 +46,7 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
     _controller = AiInsightsController(
       aiInsightsRepository: widget.repository,
       moduleCatalogRepository: widget.modulesRepository,
+      recommendationsRepository: widget.recommendationsRepository,
     )..load();
   }
 
@@ -52,1143 +58,626 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        return Scaffold(
-          backgroundColor: context.semanticColors.background,
-          appBar: AppBar(
-            title: Text(
-              context.l10n.aiTitle,
-              style: TextStyle(
-                color: context.semanticColors.navy,
-                fontWeight: FontWeight.w800,
-              ),
+    final c = context.semanticColors;
+    return Scaffold(
+      backgroundColor: c.background,
+      appBar: AppBar(
+        title: Text(
+          context.l10n.studentInsightsTitle,
+          style: TextStyle(color: c.navy, fontWeight: FontWeight.w800),
+        ),
+      ),
+      bottomNavigationBar: widget.onNavIndexChanged == null
+          ? null
+          : AppBottomNav(
+              currentIndex: widget.currentNavIndex,
+              onDestinationSelected: widget.onNavIndexChanged!,
             ),
-            actions: [
-              TextButton.icon(
-                onPressed: _controller.isTraining
-                    ? null
-                    : _controller.trainModels,
-                icon: _controller.isTraining
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.model_training_outlined),
-                label: Text(
-                  _controller.isTraining
-                      ? context.l10n.aiTrainingInProgress
-                      : context.l10n.aiTrainButton,
-                ),
-              ),
-              if (widget.onOpenRecommendations != null)
-                IconButton(
-                  tooltip: context.l10n.aiRecommendationsTooltip,
-                  onPressed: widget.onOpenRecommendations,
-                  icon: const Icon(Icons.tips_and_updates_outlined),
-                ),
-            ],
-          ),
-          bottomNavigationBar: widget.onNavIndexChanged == null
-              ? null
-              : AppBottomNav(
-                  currentIndex: widget.currentNavIndex,
-                  onDestinationSelected: widget.onNavIndexChanged!,
-                ),
-          body: _buildBody(context),
-        );
-      },
+      body: SafeArea(
+        top: false,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => _body(context),
+        ),
+      ),
     );
   }
 
-  Widget _buildBody(BuildContext context) {
-    if (_controller.isLoading && _controller.snapshot == null) {
-      return AppLoadingSkeleton(label: context.l10n.commonLoading);
+  Widget _body(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.semanticColors;
+    final controller = _controller;
+    final snapshot = controller.snapshot;
+    if (controller.isLoading && snapshot == null) {
+      return AppLoadingSkeleton(label: l10n.commonLoading);
     }
-
-    if (_controller.errorMessage != null && _controller.snapshot == null) {
-      return _LoadErrorView(
-        message: _controller.errorMessage!,
-        trainingResult: _controller.trainingResult,
-        onRetry: _controller.load,
+    if (snapshot == null || controller.errorMessage != null) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: _Notice(l10n.studentInsightsLoadError, retry: controller.load),
+        ),
       );
     }
 
-    final snapshot = _controller.snapshot;
-    if (snapshot == null) {
-      return _LoadErrorView(
-        message: context.l10n.aiNoResponse,
-        trainingResult: _controller.trainingResult,
-        onRetry: _controller.load,
-      );
-    }
+    final insights = snapshot.insights;
+    final observations = {
+      for (final row in insights.moduleObservations) row.moduleId: row,
+    };
+    final catalog = {
+      for (final module in controller.modules)
+        if (int.tryParse(module.id) != null) int.parse(module.id): module,
+    };
+    final hasCatalog = controller.moduleErrorMessage == null;
+    final noGrades =
+        insights.clusters.reason == 'no_grades' ||
+        (hasCatalog &&
+            catalog.isNotEmpty &&
+            catalog.values.every((module) => module.assessmentsCount == 0));
+    final noModules = hasCatalog && catalog.isEmpty && observations.isEmpty;
+    // The global observations cover all user modules; K-Means covers only
+    // modules eligible for grouping. Don't confuse the two scopes.
+    final noSessions = observations.isNotEmpty
+        ? observations.values.every(
+            (row) => (row.studySessionCount ?? row.totalStudyMinutes) == 0,
+          )
+        : hasCatalog &&
+              catalog.isNotEmpty &&
+              catalog.values.every((module) => module.studySessionsCount == 0);
 
-    if (_controller.errorMessage != null) {
-      return _LoadErrorView(
-        message: _controller.errorMessage!,
-        trainingResult: _controller.trainingResult,
-        onRetry: _controller.load,
-      );
-    }
-
-    return _InsightsContent(
-      snapshot: snapshot,
-      modules: _controller.modules,
-      moduleErrorMessage: _controller.moduleErrorMessage,
-      trainingResult: _controller.trainingResult,
-      trainingErrorMessage: _controller.trainingErrorMessage,
-      isLoading: _controller.isLoading,
-      selectedModuleId: _controller.selectedModuleId,
-      modulePrediction: _controller.modulePrediction,
-      isLoadingPrediction: _controller.isLoadingPrediction,
-      predictionErrorMessage: _controller.predictionErrorMessage,
-      onRefresh: _controller.load,
-      onSelectModule: _controller.selectModule,
-      onRetryPrediction: _controller.retryModulePrediction,
+    return RefreshIndicator(
+      onRefresh: controller.load,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 830),
+          child: ListView(
+            key: const ValueKey('student-insights-list'),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            children: [
+              if (controller.isLoading) const LinearProgressIndicator(),
+              _Section(
+                title: l10n.studentInsightsPriorities,
+                icon: Icons.flag_outlined,
+                tone: c.blue,
+                child: _Priorities(
+                  result: snapshot.decisionTree,
+                  observations: observations,
+                  catalog: catalog,
+                  noGrades: noGrades,
+                  noModules: noModules,
+                ),
+              ),
+              const SizedBox(height: 16),
+              _Section(
+                title: l10n.studentInsightsPerformance,
+                icon: Icons.show_chart_rounded,
+                tone: c.violet,
+                child: _Performance(
+                  controller: controller,
+                  predictions: insights.regressionPredictions,
+                  observations: observations,
+                  catalog: catalog,
+                  noGrades: noGrades,
+                  noModules: noModules,
+                ),
+              ),
+              const SizedBox(height: 16),
+              _Section(
+                title: l10n.studentInsightsProfile,
+                icon: Icons.dashboard_customize_outlined,
+                tone: c.success,
+                child: _Profile(
+                  result: snapshot.clusters,
+                  noGrades: noGrades,
+                  noSessions: noSessions,
+                  noModules: noModules,
+                ),
+              ),
+              const SizedBox(height: 16),
+              _Section(
+                title: l10n.studentInsightsAdvice,
+                icon: Icons.lightbulb_outline_rounded,
+                tone: c.blue,
+                child: _Advice(
+                  emptyMessage: noModules
+                      ? l10n.modulesEmptyTitle
+                      : noGrades
+                      ? l10n.studentInsightsNoGrades
+                      : hasCatalog
+                      ? l10n.noPriorityTitle
+                      : l10n.studentInsightsNoAdvice,
+                  recommendations: controller.recommendations,
+                  failed: controller.recommendationsFailed,
+                  retry: controller.load,
+                  onMore: widget.onOpenRecommendations,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
 
-class _InsightsContent extends StatelessWidget {
-  const _InsightsContent({
-    required this.snapshot,
-    required this.modules,
-    required this.moduleErrorMessage,
-    required this.trainingResult,
-    required this.trainingErrorMessage,
-    required this.isLoading,
-    required this.selectedModuleId,
-    required this.modulePrediction,
-    required this.isLoadingPrediction,
-    required this.predictionErrorMessage,
-    required this.onRefresh,
-    required this.onSelectModule,
-    required this.onRetryPrediction,
+class _Priorities extends StatelessWidget {
+  const _Priorities({
+    required this.result,
+    required this.observations,
+    required this.catalog,
+    required this.noGrades,
+    required this.noModules,
   });
 
-  final AiInsightsSnapshot snapshot;
-  final List<AcademicModule> modules;
-  final String? moduleErrorMessage;
-  final AITrainingModel? trainingResult;
-  final String? trainingErrorMessage;
-  final bool isLoading;
-  final int? selectedModuleId;
-  final ScorePredictionModel? modulePrediction;
-  final bool isLoadingPrediction;
-  final String? predictionErrorMessage;
-  final Future<void> Function() onRefresh;
-  final ValueChanged<int?> onSelectModule;
-  final Future<void> Function() onRetryPrediction;
+  final DecisionTreeModel result;
+  final Map<int, ModuleObservationModel> observations;
+  final Map<int, AcademicModule> catalog;
+  final bool noGrades;
+  final bool noModules;
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
-      color: context.semanticColors.blue,
-      onRefresh: onRefresh,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 960),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+    final l10n = context.l10n;
+    final c = context.semanticColors;
+    final rows = result.available
+        ? result.classifications
+              .where((row) => _priorityRank(row.predictedPriority) < 3)
+              .toList()
+        : <ModuleClassificationModel>[];
+    if (rows.isEmpty) {
+      return _Notice(
+        noModules
+            ? l10n.studentInsightsNoModules
+            : noGrades
+            ? l10n.studentInsightsNoGrades
+            : l10n.studentInsightsNeedMoreGrades,
+      );
+    }
+    rows.sort(
+      (a, b) =>
+          _priorityRank(a.predictedPriority)
+              .compareTo(_priorityRank(b.predictedPriority)),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _BodyText(l10n.studentInsightsPriorityNote),
+        for (final row in rows)
+          _ResultTile(
+            title: row.moduleName,
+            badge: switch (row.predictedPriority) {
+              'HIGH' => (l10n.studentInsightsPriorityHigh, c.danger),
+              'MEDIUM' => (l10n.studentInsightsPriorityMedium, c.warning),
+              _ => (l10n.studentInsightsPriorityLow, c.success),
+            },
             children: [
-              _IntroCard(dataSource: snapshot.insights.dataSource),
-              if (trainingErrorMessage != null) ...[
-                const SizedBox(height: 12),
-                _ErrorBanner(message: trainingErrorMessage!),
-              ],
-              if (moduleErrorMessage != null) ...[
-                const SizedBox(height: 12),
-                _ErrorBanner(
-                  message: context.l10n.aiModulesLoadError(moduleErrorMessage!),
+              if ((observations[row.moduleId]?.averageScore ??
+                      catalog[row.moduleId]?.average)
+                  case final double average)
+                _BodyText(
+                  l10n.studentInsightsCurrentAverage(_grade(context, average)),
                 ),
-              ],
-              if (isLoading) ...[
-                const SizedBox(height: 10),
-                const LinearProgressIndicator(),
-              ],
-              if (trainingResult != null) ...[
-                const SizedBox(height: 16),
-                _TrainingResultCard(result: trainingResult!),
-              ],
-              const SizedBox(height: 16),
-              _ModelStatusCard(status: snapshot.status),
-              const SizedBox(height: 16),
-              _DecisionTreeCard(
-                status: snapshot.status.decisionTree,
-                result: snapshot.decisionTree,
-              ),
-              const SizedBox(height: 16),
-              _RegressionCard(
-                status: snapshot.status.linearRegression,
-                predictions: snapshot.insights.regressionPredictions,
-                modules: modules,
-                selectedModuleId: selectedModuleId,
-                selectedPrediction: modulePrediction,
-                isLoadingPrediction: isLoadingPrediction,
-                predictionErrorMessage: predictionErrorMessage,
-                onSelectModule: onSelectModule,
-                onRetryPrediction: onRetryPrediction,
-              ),
-              const SizedBox(height: 16),
-              _KMeansCard(
-                status: snapshot.status.kmeans,
-                result: snapshot.clusters,
-              ),
-              if (snapshot.insights.limitations.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                _LimitationsCard(limitations: snapshot.insights.limitations),
-              ],
+              _BodyText(switch (row.predictedPriority) {
+                'HIGH' => l10n.studentInsightsHighExplanation,
+                'MEDIUM' => l10n.studentInsightsMediumExplanation,
+                _ => l10n.studentInsightsLowExplanation,
+              }),
+              _BodyText(switch (row.predictedPriority) {
+                'HIGH' => l10n.studentInsightsHighAdvice,
+                'MEDIUM' => l10n.studentInsightsMediumAdvice,
+                _ => l10n.studentInsightsLowAdvice,
+              }),
             ],
           ),
-        ),
-      ),
+      ],
     );
   }
 }
 
-class _IntroCard extends StatelessWidget {
-  const _IntroCard({required this.dataSource});
+int _priorityRank(String priority) => switch (priority) {
+  'HIGH' => 0,
+  'MEDIUM' => 1,
+  'LOW' => 2,
+  _ => 3,
+};
 
-  final String dataSource;
+class _Performance extends StatelessWidget {
+  const _Performance({
+    required this.controller,
+    required this.predictions,
+    required this.observations,
+    required this.catalog,
+    required this.noGrades,
+    required this.noModules,
+  });
+
+  final AiInsightsController controller;
+  final List<ScorePredictionModel> predictions;
+  final Map<int, ModuleObservationModel> observations;
+  final Map<int, AcademicModule> catalog;
+  final bool noGrades;
+  final bool noModules;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            context.semanticColors.navy,
-            context.semanticColors.blue,
-            context.semanticColors.violet,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: AppTheme.shadowFor(context),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.l10n.aiServerResultsTitle,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+    final l10n = context.l10n;
+    final c = context.semanticColors;
+    final names = <int, String>{
+      for (final row in observations.values) row.moduleId: row.moduleName,
+      for (final entry in catalog.entries) entry.key: entry.value.name,
+    };
+    if (names.isEmpty) {
+      return _Notice(
+        noModules
+            ? l10n.studentInsightsNoModules
+            : l10n.studentInsightsLoadError,
+        retry: noModules ? null : controller.load,
+      );
+    }
+    final byModule = {
+      for (final prediction in predictions) prediction.moduleId: prediction,
+    };
+    final candidates = names.keys.where(
+      (id) => byModule[id]?.predictionAvailable == true,
+    );
+    final id = names.containsKey(controller.selectedModuleId)
+        ? controller.selectedModuleId!
+        : candidates.firstOrNull ?? names.keys.first;
+    final row = observations[id];
+    final loading =
+        controller.selectedModuleId == id && controller.isLoadingPrediction;
+    final failed =
+        controller.selectedModuleId == id &&
+        controller.predictionErrorMessage != null;
+    final prediction = controller.modulePrediction?.moduleId == id
+        ? controller.modulePrediction
+        : byModule[id];
+    final score = prediction?.predictionAvailable == true
+        ? prediction?.predictedScore
+        : null;
+    final count = catalog[id]?.assessmentsCount ?? row?.recentScores.length;
+    final trend = row?.trend;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DropdownButtonFormField<int>(
+          key: ValueKey(id),
+          initialValue: id,
+          isExpanded: true,
+          decoration: InputDecoration(
+            labelText: l10n.aiSelectModuleHint,
+            border: const OutlineInputBorder(),
           ),
-          const SizedBox(height: 6),
-          Text(
-            context.l10n.aiServerResultsSubtitle,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Colors.white.withValues(alpha: 0.88),
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            dataSource,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Colors.white,
-              height: 1.4,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              context.l10n.aiIllustrativeDisclaimer,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
+          items: [
+            for (final entry in names.entries)
+              DropdownMenuItem(
+                value: entry.key,
+                child: Text(entry.value, overflow: TextOverflow.ellipsis),
               ),
-            ),
+          ],
+          onChanged: controller.selectModule,
+        ),
+        const SizedBox(height: 12),
+        if (loading)
+          const LinearProgressIndicator()
+        else if (failed)
+          _Notice(
+            l10n.studentInsightsPredictionError,
+            retry: controller.retryModulePrediction,
+          )
+        else if (score != null)
+          _ResultTile(
+            title: l10n.studentInsightsNextGrade,
+            children: [
+              Text(
+                _grade(context, score),
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(color: c.violet, fontWeight: FontWeight.w800),
+              ),
+              _BodyText(l10n.studentInsightsEstimate),
+            ],
+          )
+        else
+          _Notice(
+            noGrades || count == 0
+                ? l10n.studentInsightsNoGrades
+                : (count ?? 0) < 2
+                ? l10n.studentInsightsNeedMoreGrades
+                : l10n.studentInsightsPredictionUnavailable,
           ),
+        if (trend != null) ...[
+          const SizedBox(height: 12),
+          _BodyText(_trend(context, trend)),
         ],
-      ),
+        if (row != null && row.recentScores.length >= 2) ...[
+          const SizedBox(height: 12),
+          _RecentScores(scores: row.recentScores),
+        ],
+      ],
     );
   }
 }
 
-class _ModelStatusCard extends StatelessWidget {
-  const _ModelStatusCard({required this.status});
+class _RecentScores extends StatelessWidget {
+  const _RecentScores({required this.scores});
 
-  final AIStatusModel status;
-
-  @override
-  Widget build(BuildContext context) {
-    return _SectionCard(
-      title: context.l10n.aiModelStatusTitle,
-      subtitle: context.l10n.aiServerResultsSubtitle,
-      icon: Icons.fact_check_outlined,
-      child: Column(
-        children: [
-          _ModelStatusRow(model: status.decisionTree),
-          const Divider(height: 20),
-          _ModelStatusRow(model: status.linearRegression),
-          const Divider(height: 20),
-          _ModelStatusRow(model: status.kmeans),
-        ],
-      ),
-    );
-  }
-}
-
-class _ModelStatusRow extends StatelessWidget {
-  const _ModelStatusRow({required this.model});
-
-  final AIModelStatusModel model;
+  final List<double> scores;
 
   @override
   Widget build(BuildContext context) {
-    final available = model.trained && model.available;
-    final sharedOulad = _usesOulad(model.metrics);
-    final title = available
-        ? context.l10n.aiTrainedAvailable
-        : model.trained
-        ? context.l10n.commonUnavailable
-        : context.l10n.aiModelNotTrained;
-    final color = available
-        ? context.semanticColors.success
-        : model.trained
-        ? context.semanticColors.warning
-        : context.semanticColors.textMuted;
-
+    final l10n = context.l10n;
+    final c = context.semanticColors;
+    final label = l10n.studentInsightsRecentGrades;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 10,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              model.modelName,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: context.semanticColors.navy,
-                fontWeight: FontWeight.w800,
+        Text(label, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 6),
+        Semantics(
+          label:
+              '$label : ${scores.map((score) => _grade(context, score)).join(", ")}',
+          image: true,
+          child: SizedBox(
+            height: 100,
+            child: LineChart(
+              LineChartData(
+                minX: 0,
+                maxX: (scores.length - 1).toDouble(),
+                minY: 0,
+                maxY: 20,
+                titlesData: const FlTitlesData(show: false),
+                gridData: const FlGridData(
+                  drawVerticalLine: false,
+                  horizontalInterval: 5,
+                ),
+                borderData: FlBorderData(show: false),
+                lineBarsData: [
+                  LineChartBarData(
+                    spots: [
+                      for (var i = 0; i < scores.length; i++)
+                        FlSpot(i.toDouble(), scores[i]),
+                    ],
+                    color: c.violet,
+                    barWidth: 3,
+                    belowBarData: BarAreaData(
+                      show: true,
+                      color: c.violet.withValues(alpha: .12),
+                    ),
+                  ),
+                ],
               ),
+              duration: Studio.motion(context),
             ),
-            _StatusPill(label: title, color: color),
-          ],
-        ),
-        const SizedBox(height: 5),
-        Text(
-          model.message,
-          style: TextStyle(
-            color: context.semanticColors.textSecondary,
-            fontSize: 12,
-            height: 1.4,
           ),
         ),
-        const SizedBox(height: 5),
-        _MetadataLine(
-          label: context.l10n.aiTrainingSamples,
-          value: model.trainingSampleCount.toString(),
-        ),
-        if (model.lastTrainedAt != null)
-          _MetadataLine(
-            label: context.l10n.aiLastTraining,
-            value: _formatDateTime(model.lastTrainedAt!),
-          ),
-        if (model.methodology != null && model.methodology!.isNotEmpty)
-          _MetadataLine(
-            label: context.l10n.aiMethodology,
-            value: sharedOulad
-                ? context.l10n.aiOuladExternalLimit
-                : model.methodology!,
-          ),
-        if (model.metrics.isNotEmpty) ...[
-          const SizedBox(height: 7),
-          _MetricsList(metrics: model.metrics),
-        ],
       ],
     );
   }
 }
 
-class _DecisionTreeCard extends StatelessWidget {
-  const _DecisionTreeCard({required this.status, required this.result});
-
-  final AIModelStatusModel status;
-  final DecisionTreeModel result;
-
-  @override
-  Widget build(BuildContext context) {
-    final canShowResults =
-        status.available && status.trained && result.available;
-    final sharedOulad = result.labelSource == 'oulad_first_two_grades';
-    return _SectionCard(
-      title: sharedOulad ? result.modelName : 'Decision Tree',
-      subtitle: sharedOulad
-          ? context.l10n.aiOuladTreeSubtitle
-          : context.l10n.aiDecisionTreeSubtitle,
-      icon: Icons.account_tree_outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _MetadataLine(
-            label: context.l10n.aiModelLabel,
-            value: result.modelName,
-          ),
-          _MetadataLine(
-            label: context.l10n.aiSamplesUsed,
-            value: result.trainingSampleCount.toString(),
-          ),
-          if (result.labelSource != null)
-            _MetadataLine(
-              label: context.l10n.aiLabelSource,
-              value: sharedOulad ? 'OULAD' : result.labelSource!,
-            ),
-          const SizedBox(height: 8),
-          if (!canShowResults)
-            _UnavailableNotice(
-              title: status.trained
-                  ? context.l10n.aiModelUnavailable
-                  : context.l10n.aiModelNotTrained,
-              message: result.available ? status.message : result.explanation,
-            )
-          else if (result.classifications.isEmpty)
-            _UnavailableNotice(
-              title: context.l10n.aiInsufficientData,
-              message: sharedOulad
-                  ? context.l10n.aiOuladTreeNeedGrades
-                  : result.explanation,
-            )
-          else ...[
-            Text(
-              sharedOulad
-                  ? context.l10n.aiOuladTreeExplanation
-                  : result.explanation,
-              style: TextStyle(
-                color: context.semanticColors.textSecondary,
-                fontSize: 12,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 12),
-            for (final classification in result.classifications)
-              _ClassificationTile(
-                classification: classification,
-                sharedOulad: sharedOulad,
-              ),
-          ],
-          if (result.featureImportances.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            _Subheading(title: context.l10n.aiFeatureImportances),
-            const SizedBox(height: 6),
-            for (final feature in result.featureImportances)
-              _MetadataLine(
-                label: feature.feature,
-                value: _formatNumber(feature.importance),
-              ),
-          ],
-          if (result.limitations.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            if (sharedOulad) ...[
-              _BulletText(text: context.l10n.aiOuladExternalLimit),
-              _BulletText(text: context.l10n.aiOuladFalseAlerts),
-            ] else
-              for (final limitation in result.limitations)
-                _BulletText(text: limitation),
-          ],
-          const SizedBox(height: 8),
-          _MetricsList(metrics: result.metrics),
-        ],
-      ),
-    );
-  }
-}
-
-class _ClassificationTile extends StatelessWidget {
-  const _ClassificationTile({
-    required this.classification,
-    required this.sharedOulad,
+class _Profile extends StatelessWidget {
+  const _Profile({
+    required this.result,
+    required this.noGrades,
+    required this.noSessions,
+    required this.noModules,
   });
 
-  final ModuleClassificationModel classification;
-  final bool sharedOulad;
-
-  @override
-  Widget build(BuildContext context) {
-    final reviewSuggested = classification.predictedPriority == 'HIGH';
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: context.semanticColors.infoSoft,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  classification.moduleName,
-                  style: TextStyle(
-                    color: context.semanticColors.navy,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              _StatusPill(
-                label: sharedOulad
-                    ? (reviewSuggested
-                          ? context.l10n.aiOuladReviewSuggested
-                          : context.l10n.aiOuladNoSignal)
-                    : classification.predictedPriority,
-                color: sharedOulad
-                    ? (reviewSuggested
-                          ? context.semanticColors.warning
-                          : context.semanticColors.textMuted)
-                    : context.semanticColors.blue,
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            sharedOulad
-                ? (reviewSuggested
-                      ? context.l10n.aiOuladReviewHint
-                      : context.l10n.aiOuladNoSignalHint)
-                : classification.explanation,
-            style: TextStyle(
-              color: context.semanticColors.textSecondary,
-              fontSize: 12,
-              height: 1.4,
-            ),
-          ),
-          for (final contextLine in classification.rulesContext)
-            _BulletText(text: contextLine),
-        ],
-      ),
-    );
-  }
-}
-
-class _RegressionCard extends StatelessWidget {
-  const _RegressionCard({
-    required this.status,
-    required this.predictions,
-    required this.modules,
-    required this.selectedModuleId,
-    required this.selectedPrediction,
-    required this.isLoadingPrediction,
-    required this.predictionErrorMessage,
-    required this.onSelectModule,
-    required this.onRetryPrediction,
-  });
-
-  final AIModelStatusModel status;
-  final List<ScorePredictionModel> predictions;
-  final List<AcademicModule> modules;
-  final int? selectedModuleId;
-  final ScorePredictionModel? selectedPrediction;
-  final bool isLoadingPrediction;
-  final String? predictionErrorMessage;
-  final ValueChanged<int?> onSelectModule;
-  final Future<void> Function() onRetryPrediction;
-
-  @override
-  Widget build(BuildContext context) {
-    return _SectionCard(
-      title: 'Linear Regression',
-      subtitle: _usesOulad(status.metrics)
-          ? context.l10n.aiOuladRegressionNotice
-          : context.l10n.aiRegressionSubtitle,
-      icon: Icons.show_chart_rounded,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _MetadataLine(
-            label: context.l10n.aiModelLabel,
-            value: status.modelName,
-          ),
-          _MetadataLine(
-            label: context.l10n.aiTrainingSamples,
-            value: status.trainingSampleCount.toString(),
-          ),
-          if (status.methodology != null)
-            _MetadataLine(
-              label: context.l10n.aiMethodology,
-              value: _usesOulad(status.metrics)
-                  ? context.l10n.aiOuladExternalLimit
-                  : status.methodology!,
-            ),
-          if (status.lastTrainedAt != null)
-            _MetadataLine(
-              label: context.l10n.aiLastTraining,
-              value: _formatDateTime(status.lastTrainedAt!),
-            ),
-          if (!status.available || !status.trained) ...[
-            const SizedBox(height: 8),
-            _UnavailableNotice(
-              title: status.trained
-                  ? context.l10n.aiModelUnavailable
-                  : context.l10n.aiModelNotTrained,
-              message: status.message,
-            ),
-          ],
-          if (status.metrics.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            _MetricsList(metrics: status.metrics),
-          ],
-          const SizedBox(height: 14),
-          _Subheading(title: context.l10n.aiPredictForModule),
-          const SizedBox(height: 7),
-          _ModuleSelector(
-            modules: modules,
-            selectedModuleId: selectedModuleId,
-            onChanged: onSelectModule,
-          ),
-          if (predictionErrorMessage != null) ...[
-            const SizedBox(height: 8),
-            _ErrorBanner(
-              message: predictionErrorMessage!,
-              onRetry: onRetryPrediction,
-            ),
-          ],
-          if (isLoadingPrediction) ...[
-            const SizedBox(height: 12),
-            const Center(child: CircularProgressIndicator()),
-          ] else if (selectedModuleId != null &&
-              predictionErrorMessage == null &&
-              selectedPrediction != null) ...[
-            const SizedBox(height: 10),
-            _PredictionResult(status: status, prediction: selectedPrediction!),
-          ],
-          if (predictions.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            _Subheading(title: context.l10n.aiInsightsResponsesTitle),
-            const SizedBox(height: 6),
-            for (final prediction in predictions)
-              _InsightsPredictionRow(
-                prediction: prediction,
-                modules: modules,
-                status: status,
-              ),
-          ] else ...[
-            const SizedBox(height: 10),
-            _UnavailableNotice(
-              title: context.l10n.aiNoPrediction,
-              message: context.l10n.aiNoPredictionMessage,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _ModuleSelector extends StatelessWidget {
-  const _ModuleSelector({
-    required this.modules,
-    required this.selectedModuleId,
-    required this.onChanged,
-  });
-
-  final List<AcademicModule> modules;
-  final int? selectedModuleId;
-  final ValueChanged<int?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final validModules = modules
-        .map((module) => (module: module, id: int.tryParse(module.id)))
-        .where((entry) => entry.id != null)
-        .toList(growable: false);
-
-    return DropdownButtonFormField<int>(
-      initialValue: selectedModuleId,
-      isExpanded: true,
-      decoration: InputDecoration(
-        labelText: context.l10n.commonModuleLabel,
-        prefixIcon: const Icon(Icons.menu_book_outlined),
-      ),
-      hint: Text(context.l10n.aiSelectModuleHint),
-      items: [
-        for (final entry in validModules)
-          DropdownMenuItem<int>(
-            value: entry.id,
-            child: Text(entry.module.name, overflow: TextOverflow.ellipsis),
-          ),
-      ],
-      onChanged: validModules.isEmpty ? null : onChanged,
-    );
-  }
-}
-
-class _PredictionResult extends StatelessWidget {
-  const _PredictionResult({required this.status, required this.prediction});
-
-  final AIModelStatusModel status;
-  final ScorePredictionModel prediction;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!status.available || !status.trained) {
-      return _UnavailableNotice(
-        title: status.trained
-            ? context.l10n.aiModelUnavailable
-            : context.l10n.aiModelNotTrained,
-        message: status.message,
-      );
-    }
-    if (!prediction.predictionAvailable || prediction.predictedScore == null) {
-      return _UnavailableNotice(
-        title: context.l10n.aiInsufficientData,
-        message: prediction.explanation,
-      );
-    }
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: context.semanticColors.violetSoft,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.l10n.aiRegressionSubtitle,
-            style: Theme.of(context).textTheme.labelLarge
-                ?.copyWith(color: context.semanticColors.textSecondary),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${_formatNumber(prediction.predictedScore!)} / 20',
-            style: TextStyle(
-              color: context.semanticColors.violet,
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            prediction.explanation,
-            style: TextStyle(
-              color: context.semanticColors.textSecondary,
-              fontSize: 12,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 6),
-          _MetadataLine(
-            label: context.l10n.aiSamplesUsed,
-            value: prediction.trainingSampleCount.toString(),
-          ),
-          if (prediction.evaluationMetrics.isNotEmpty)
-            _MetricsList(metrics: prediction.evaluationMetrics),
-        ],
-      ),
-    );
-  }
-}
-
-class _InsightsPredictionRow extends StatelessWidget {
-  const _InsightsPredictionRow({
-    required this.prediction,
-    required this.modules,
-    required this.status,
-  });
-
-  final ScorePredictionModel prediction;
-  final List<AcademicModule> modules;
-  final AIModelStatusModel status;
-
-  @override
-  Widget build(BuildContext context) {
-    final module = modules.where((item) => item.id == '${prediction.moduleId}');
-    final moduleName = module.isEmpty
-        ? context.l10n.aiModuleId(prediction.moduleId)
-        : module.first.name;
-    final canShowScore =
-        status.trained &&
-        status.available &&
-        prediction.predictionAvailable &&
-        prediction.predictedScore != null;
-
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(top: 7),
-      padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(
-        color: context.semanticColors.background,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  moduleName,
-                  style: TextStyle(
-                    color: context.semanticColors.navy,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              if (canShowScore)
-                Text(
-                  '${_formatNumber(prediction.predictedScore!)} / 20',
-                  style: TextStyle(
-                    color: context.semanticColors.violet,
-                    fontWeight: FontWeight.w800,
-                  ),
-                )
-              else
-                _StatusPill(
-                  label: status.available
-                      ? context.l10n.aiInsufficientData
-                      : context.l10n.aiModelNotTrained,
-                  color: context.semanticColors.textMuted,
-                ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            prediction.explanation,
-            style: TextStyle(
-              color: context.semanticColors.textSecondary,
-              fontSize: 12,
-              height: 1.35,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _KMeansCard extends StatelessWidget {
-  const _KMeansCard({required this.status, required this.result});
-
-  final AIModelStatusModel status;
   final KMeansModel result;
+  final bool noGrades;
+  final bool noSessions;
+  final bool noModules;
 
   @override
   Widget build(BuildContext context) {
-    final canShowResults =
-        status.trained && status.available && result.available;
-    return _SectionCard(
-      title: 'K-Means',
-      subtitle: context.l10n.aiKmeansSubtitle,
-      icon: Icons.scatter_plot_outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _MetadataLine(
-            label: context.l10n.aiModelLabel,
-            value: result.modelName,
-          ),
-          _MetadataLine(
-            label: context.l10n.aiTrainingSamples,
-            value: result.trainingSampleCount.toString(),
-          ),
-          if (result.clusterCount != null)
-            _MetadataLine(
-              label: context.l10n.aiClusterCount,
-              value: result.clusterCount.toString(),
+    final l10n = context.l10n;
+    final assignments = <int, List<String>>{};
+    for (final module in result.modules) {
+      assignments
+          .putIfAbsent(module.clusterId, () => [])
+          .add(module.moduleName);
+    }
+    final groups = result.available
+        ? result.profiles
+              .where((profile) => assignments.containsKey(profile.clusterId))
+              .toList()
+        : <ClusterProfileModel>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (groups.isEmpty)
+          _Notice(
+            noModules
+                ? l10n.studentInsightsNoModules
+                : noGrades
+                ? l10n.studentInsightsNoGrades
+                : result.reason == 'insufficient_variety'
+                ? l10n.studentInsightsSimilarModules
+                : l10n.studentInsightsNeedMoreModules,
+          )
+        else ...[
+          _BodyText(l10n.studentInsightsProfileNote),
+          for (final profile in groups)
+            _GroupTile(
+              profile: profile,
+              modules: assignments[profile.clusterId]!,
             ),
-          const SizedBox(height: 8),
-          if (!canShowResults)
-            _UnavailableNotice(
-              title: status.trained
-                  ? context.l10n.aiModelUnavailable
-                  : context.l10n.aiModelNotTrained,
-              message: result.available ? status.message : result.explanation,
-            )
-          else if (result.modules.isEmpty)
-            _UnavailableNotice(
-              title: context.l10n.aiInsufficientData,
-              message: result.explanation,
-            )
-          else ...[
-            Text(
-              result.explanation,
-              style: TextStyle(
-                color: context.semanticColors.textSecondary,
-                fontSize: 12,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 12),
-            _Subheading(title: context.l10n.aiClusterAssignments),
-            for (final item in result.modules)
-              _MetadataLine(
-                label: context.l10n.aiClusterAssignment(
-                  item.moduleName,
-                  item.clusterId,
-                ),
-                value: item.interpretation,
-              ),
-          ],
-          if (result.profiles.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            _Subheading(title: context.l10n.aiClusterProfiles),
-            for (final profile in result.profiles)
-              _ClusterProfileTile(profile: profile),
-          ],
-          const SizedBox(height: 8),
-          _MetricsList(metrics: result.metrics),
         ],
-      ),
+        if (noSessions) ...[
+          const SizedBox(height: 10),
+          _Notice(l10n.studentInsightsNoSessions),
+        ],
+      ],
     );
   }
 }
 
-class _ClusterProfileTile extends StatelessWidget {
-  const _ClusterProfileTile({required this.profile});
+class _GroupTile extends StatelessWidget {
+  const _GroupTile({required this.profile, required this.modules});
 
   final ClusterProfileModel profile;
+  final List<String> modules;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: context.semanticColors.infoSoft,
-        borderRadius: BorderRadius.circular(12),
+    final l10n = context.l10n;
+    final performance =
+        profile.performance ??
+        (profile.averageScore < 12
+            ? 'needs_review'
+            : profile.averageScore >= 14
+            ? 'solid'
+            : 'consolidate');
+    final (title, advice) = switch (performance) {
+      'needs_review' => (
+        l10n.studentInsightsGroupReview,
+        l10n.studentInsightsHighAdvice,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.l10n.aiClusterLabel(profile.clusterId),
-            style: TextStyle(
-              color: context.semanticColors.navy,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            profile.interpretation,
-            style: TextStyle(
-              color: context.semanticColors.textSecondary,
-              fontSize: 12,
-              height: 1.35,
-            ),
-          ),
-          _MetadataLine(
-            label: context.l10n.aiProfileAverage,
-            value: '${_formatNumber(profile.averageScore)} / 20',
-          ),
-          _MetadataLine(
-            label: context.l10n.aiTrend,
-            value: _formatNumber(profile.trend),
-          ),
-          _MetadataLine(
-            label: context.l10n.sessionsTotalTimeLabel,
-            value: '${_formatNumber(profile.totalStudyMinutes)} min',
-          ),
-          _MetadataLine(
-            label: context.l10n.aiAssessmentCount,
-            value: _formatNumber(profile.assessmentCount),
-          ),
-          _MetadataLine(
-            label: context.l10n.aiScoreStd,
-            value: _formatNumber(profile.scoreStd),
-          ),
-        ],
+      'solid' => (
+        l10n.studentInsightsGroupSolid,
+        l10n.studentInsightsLowAdvice,
       ),
-    );
-  }
-}
-
-class _TrainingResultCard extends StatelessWidget {
-  const _TrainingResultCard({required this.result});
-
-  final AITrainingModel result;
-
-  @override
-  Widget build(BuildContext context) {
-    return _SectionCard(
-      title: context.l10n.aiTrainingResponseTitle,
-      subtitle: 'POST /ai/train',
-      icon: Icons.model_training_outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            result.dataSource,
-            style: TextStyle(
-              color: context.semanticColors.textSecondary,
-              fontSize: 12,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 10),
-          _TrainingModelResult(model: result.decisionTree),
-          const Divider(height: 20),
-          _TrainingModelResult(model: result.linearRegression),
-          const Divider(height: 20),
-          _TrainingModelResult(model: result.kmeans),
-        ],
+      _ => (
+        l10n.studentInsightsGroupConsolidate,
+        l10n.studentInsightsMediumAdvice,
       ),
-    );
-  }
-}
-
-class _TrainingModelResult extends StatelessWidget {
-  const _TrainingModelResult({required this.model});
-
-  final AITrainingModelResult model;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    };
+    final study = switch (profile.studyPattern) {
+      'lower' => l10n.studentInsightsGroupLowerStudy,
+      'higher' => l10n.studentInsightsGroupHigherStudy,
+      'unrecorded' => l10n.studentInsightsGroupNoStudy,
+      'comparable' => l10n.studentInsightsGroupComparableStudy,
+      'intermediate' => l10n.studentInsightsGroupIntermediateStudy,
+      _ => null,
+    };
+    final patternTitle = switch (profile.studyPattern) {
+      'lower' => l10n.studentInsightsGroupLowerLabel,
+      'higher' => l10n.studentInsightsGroupHigherLabel,
+      'unrecorded' => l10n.studentInsightsGroupNoStudyLabel,
+      _ => null,
+    };
+    return _ResultTile(
+      title: patternTitle == null ? title : '$title · $patternTitle',
       children: [
-        Row(
+        _BodyText(
+          l10n.studentInsightsGroupAverage(
+            _grade(context, profile.averageScore),
+          ),
+        ),
+        if (study != null) _BodyText(study),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
           children: [
-            Expanded(
-              child: Text(
-                model.modelName,
-                style: TextStyle(
-                  color: context.semanticColors.navy,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            _StatusPill(
-              label: model.trainedThisRun
-                  ? context.l10n.aiTrainedThisRun
-                  : context.l10n.aiNoNewTraining,
-              color: model.trainedThisRun
-                  ? context.semanticColors.success
-                  : context.semanticColors.warning,
-            ),
+            for (final name in modules)
+              _Badge(name, context.semanticColors.blue),
           ],
         ),
-        const SizedBox(height: 5),
-        Text(
-          model.message,
-          style: TextStyle(
-            color: context.semanticColors.textSecondary,
-            fontSize: 12,
-            height: 1.4,
-          ),
-        ),
-        _MetadataLine(
-          label: context.l10n.aiAvailableAfterRequest,
-          value: model.available
-              ? context.l10n.commonYes
-              : context.l10n.commonNo,
-        ),
-        _MetadataLine(
-          label: context.l10n.aiSamplesUsed,
-          value: model.trainingSampleCount.toString(),
-        ),
-        if (model.lastTrainedAt != null)
-          _MetadataLine(
-            label: context.l10n.aiLastTraining,
-            value: _formatDateTime(model.lastTrainedAt!),
-          ),
-        if (model.methodology != null)
-          _MetadataLine(
-            label: context.l10n.aiMethodology,
-            value: model.methodology!,
-          ),
-        if (model.metrics.isNotEmpty) _MetricsList(metrics: model.metrics),
+        _BodyText(advice),
       ],
     );
   }
 }
 
-class _LimitationsCard extends StatelessWidget {
-  const _LimitationsCard({required this.limitations});
+class _Advice extends StatelessWidget {
+  const _Advice({
+    required this.emptyMessage,
+    required this.recommendations,
+    required this.failed,
+    required this.retry,
+    this.onMore,
+  });
 
-  final List<String> limitations;
+  final String emptyMessage;
+  final List<RecommendationModel> recommendations;
+  final bool failed;
+  final Future<void> Function() retry;
+  final VoidCallback? onMore;
 
   @override
   Widget build(BuildContext context) {
-    return _SectionCard(
-      title: context.l10n.aiLimitationsTitle,
-      subtitle: 'GET /ai/insights',
-      icon: Icons.info_outline,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final limitation in limitations) _BulletText(text: limitation),
-        ],
-      ),
+    final l10n = context.l10n;
+    if (failed) return _Notice(l10n.studentInsightsAdviceError, retry: retry);
+    if (recommendations.isEmpty) return _Notice(emptyMessage);
+    final sorted = [...recommendations]
+      ..sort((a, b) => a.priority.index.compareTo(b.priority.index));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _BodyText(l10n.recommendationsRulesBadge),
+        for (final item in sorted.take(3))
+          _ResultTile(
+            title: item.moduleName,
+            children: [
+              _BodyText(
+                l10n.localeName == 'fr'
+                    ? item.message
+                    : switch (item.category) {
+                        RecommendationCategory.performance =>
+                          l10n.recommendationActionPerformance,
+                        RecommendationCategory.decline =>
+                          l10n.recommendationActionDecline,
+                        RecommendationCategory.progress =>
+                          l10n.recommendationActionProgress,
+                        RecommendationCategory.insufficientData =>
+                          item.average == null
+                              ? l10n.recommendationActionNoGrades
+                              : l10n.recommendationActionOneGrade,
+                      },
+              ),
+            ],
+          ),
+        if (onMore != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: onMore,
+              child: Text(l10n.recommendationsTitle),
+            ),
+          ),
+      ],
     );
   }
 }
 
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({
+class _Section extends StatelessWidget {
+  const _Section({
     required this.title,
-    required this.subtitle,
     required this.icon,
+    required this.tone,
     required this.child,
   });
 
   final String title;
-  final String subtitle;
   final IconData icon;
+  final Color tone;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(17),
-      decoration: BoxDecoration(
-        color: context.semanticColors.surface,
-        border: Border.all(color: context.semanticColors.border),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: AppTheme.shadowFor(context),
-      ),
+      padding: const EdgeInsets.all(Studio.inset),
+      decoration: Studio.panel(context),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: context.semanticColors.blue.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: context.semanticColors.blue),
-              ),
+              StudioIcon(icon, tone: tone),
               const SizedBox(width: 11),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: context.semanticColors.navy,
-                        fontWeight: FontWeight.w800,
-                      ),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: context.semanticColors.navy,
+                      fontWeight: FontWeight.w800,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: context.semanticColors.textMuted),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -1201,359 +690,134 @@ class _SectionCard extends StatelessWidget {
   }
 }
 
-class _UnavailableNotice extends StatelessWidget {
-  const _UnavailableNotice({required this.title, required this.message});
+class _ResultTile extends StatelessWidget {
+  const _ResultTile({required this.title, required this.children, this.badge});
 
   final String title;
-  final String message;
+  final List<Widget> children;
+  final (String, Color)? badge;
 
   @override
   Widget build(BuildContext context) {
+    final c = context.semanticColors;
     return Container(
-      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: context.semanticColors.background,
+        color: c.background,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: c.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: TextStyle(
-              color: context.semanticColors.navy,
-              fontWeight: FontWeight.w800,
-            ),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            runSpacing: 5,
+            children: [
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(color: c.navy, fontWeight: FontWeight.w800),
+              ),
+              if (badge case (final label, final tone)) _Badge(label, tone),
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            message,
-            style: TextStyle(
-              color: context.semanticColors.textSecondary,
-              fontSize: 12,
-              height: 1.4,
-            ),
-          ),
+          for (final child in children)
+            Padding(padding: const EdgeInsets.only(top: 6), child: child),
         ],
       ),
     );
   }
 }
 
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.label, required this.color});
+class _Badge extends StatelessWidget {
+  const _Badge(this.label, this.tone);
 
   final String label;
-  final Color color;
+  final Color tone;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tone.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: tone, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice(this.message, {this.retry});
+
+  final String message;
+  final Future<void> Function()? retry;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: const BoxConstraints(maxWidth: 180),
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(999),
+        color: context.semanticColors.infoSoft,
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: Text(
-        label,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-class _MetricsList extends StatelessWidget {
-  const _MetricsList({required this.metrics});
-
-  final Map<String, double> metrics;
-
-  @override
-  Widget build(BuildContext context) {
-    if (metrics.isEmpty) {
-      return Text(
-        context.l10n.aiMetricsUnavailable,
-        style: TextStyle(
-          color: context.semanticColors.textMuted,
-          fontSize: 12,
-          fontStyle: FontStyle.italic,
-        ),
-      );
-    }
-    return Wrap(
-      spacing: 7,
-      runSpacing: 7,
-      children: [
-        for (final entry in metrics.entries)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-            decoration: BoxDecoration(
-              color: context.semanticColors.violetSoft,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              _metricText(context, entry),
-              style: TextStyle(
-                color: context.semanticColors.violet,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-String _metricText(BuildContext context, MapEntry<String, double> metric) {
-  final labels = context.l10n;
-  final locale = Localizations.localeOf(context).toString();
-  final key = metric.key;
-  final label = switch (key) {
-    'oulad_held_out_students_mae' => labels.aiMetricOuladMae,
-    'oulad_held_out_students_last_grade_mae' => labels.aiMetricOuladBaselineMae,
-    'chronological_validation_mae' || 'mae' => labels.aiMetricMae,
-    'chronological_validation_rmse' || 'rmse' => labels.aiMetricRmse,
-    'oulad_balanced_accuracy' => labels.aiMetricOuladBalanced,
-    'oulad_precision_fail' => labels.aiMetricOuladPrecision,
-    'oulad_recall_fail' => labels.aiMetricOuladRecall,
-    'oulad_balanced_accuracy_baseline' => labels.aiMetricBaselineBalanced,
-    'oulad_precision_fail_baseline' => labels.aiMetricBaselinePrecision,
-    'oulad_recall_fail_baseline' => labels.aiMetricBaselineRecall,
-    'training_rule_label_agreement' => labels.aiMetricRuleAgreement,
-    'accuracy' => labels.aiMetricAccuracy,
-    'silhouette_score' => labels.aiMetricSilhouette,
-    'inertia' => labels.aiMetricInertia,
-    _ => key.replaceAll('_', ' '),
-  };
-  final decimal = NumberFormat('0.00', locale).format(metric.value);
-  final String value;
-  if (key.endsWith('mae') || key.endsWith('rmse')) {
-    value = labels.aiMetricPointsOutOf20(decimal);
-  } else if (key == 'accuracy' ||
-      key == 'training_rule_label_agreement' ||
-      key.startsWith('oulad_balanced_accuracy') ||
-      key.startsWith('oulad_precision_fail') ||
-      key.startsWith('oulad_recall_fail')) {
-    value = NumberFormat.decimalPercentPattern(
-      locale: locale,
-      decimalDigits: 1,
-    ).format(metric.value);
-  } else {
-    value = decimal;
-  }
-  return '$label: $value';
-}
-
-bool _usesOulad(Map<String, double> metrics) =>
-    metrics.keys.any((key) => key.startsWith('oulad_'));
-
-class _MetadataLine extends StatelessWidget {
-  const _MetadataLine({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 5),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                color: context.semanticColors.textMuted,
-                fontSize: 12,
-              ),
-            ),
+          Icon(
+            retry == null ? Icons.info_outline : Icons.cloud_off_outlined,
+            size: 18,
+            color: context.semanticColors.blue,
           ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: TextStyle(
-                color: context.semanticColors.navy,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
+          const SizedBox(width: 8),
+          Expanded(child: _BodyText(message)),
+          if (retry != null)
+            IconButton(
+              tooltip: context.l10n.commonRetry,
+              onPressed: retry,
+              icon: const Icon(Icons.refresh),
             ),
-          ),
         ],
       ),
     );
   }
 }
 
-class _Subheading extends StatelessWidget {
-  const _Subheading({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: TextStyle(
-        color: context.semanticColors.navy,
-        fontSize: 13,
-        fontWeight: FontWeight.w800,
-      ),
-    );
-  }
-}
-
-class _BulletText extends StatelessWidget {
-  const _BulletText({required this.text});
+class _BodyText extends StatelessWidget {
+  const _BodyText(this.text);
 
   final String text;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 5),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('• ', style: TextStyle(color: context.semanticColors.blue)),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                color: context.semanticColors.textSecondary,
-                fontSize: 12,
-                height: 1.4,
-              ),
-            ),
-          ),
-        ],
-      ),
+    return Text(
+      text,
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: context.semanticColors.textSecondary, height: 1.35),
     );
   }
 }
 
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message, this.onRetry});
-
-  final String message;
-  final Future<void> Function()? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: context.semanticColors.dangerSoft,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.error_outline,
-            color: context.semanticColors.danger,
-            size: 19,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: TextStyle(
-                color: context.semanticColors.textSecondary,
-                fontSize: 12,
-                height: 1.35,
-              ),
-            ),
-          ),
-          if (onRetry != null)
-            IconButton(
-              tooltip: context.l10n.commonRetry,
-              onPressed: onRetry,
-              icon: Icon(Icons.refresh, color: context.semanticColors.danger),
-            ),
-        ],
-      ),
-    );
-  }
+String _grade(BuildContext context, double value) {
+  final number = NumberFormat('0.00', context.l10n.localeName).format(value);
+  return '$number / 20';
 }
 
-class _LoadErrorView extends StatelessWidget {
-  const _LoadErrorView({
-    required this.message,
-    required this.trainingResult,
-    required this.onRetry,
-  });
-
-  final String message;
-  final AITrainingModel? trainingResult;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const SizedBox(height: 80),
-        Icon(
-          Icons.cloud_off_outlined,
-          color: context.semanticColors.danger,
-          size: 40,
-        ),
-        const SizedBox(height: 12),
-        Text(
-          context.l10n.aiLoadErrorTitle,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: context.semanticColors.navy,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: context.semanticColors.textSecondary,
-            fontSize: 13,
-            height: 1.4,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Center(
-          child: OutlinedButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh),
-            label: Text(context.l10n.commonRetry),
-          ),
-        ),
-        if (trainingResult != null) ...[
-          const SizedBox(height: 18),
-          _TrainingResultCard(result: trainingResult!),
-        ],
-      ],
-    );
-  }
-}
-
-String _formatNumber(double value) =>
-    value.toStringAsFixed(2).replaceAll('.', ',');
-
-String _formatDateTime(DateTime value) {
-  final local = value.toLocal();
-  final date =
-      '${local.day.toString().padLeft(2, '0')}/'
-      '${local.month.toString().padLeft(2, '0')}/${local.year}';
-  final time =
-      '${local.hour.toString().padLeft(2, '0')}:'
-      '${local.minute.toString().padLeft(2, '0')}';
-  return '$date $time';
+String _trend(BuildContext context, double difference) {
+  final l10n = context.l10n;
+  final amount = NumberFormat('0.##', l10n.localeName).format(difference.abs());
+  if (difference.abs() < .005) return l10n.studentInsightsTrendStable;
+  return difference > 0
+      ? l10n.studentInsightsTrendUp(amount)
+      : l10n.studentInsightsTrendDown(amount);
 }

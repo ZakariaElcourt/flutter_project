@@ -25,6 +25,20 @@ void main() {
   });
 
   group('AssessmentModel', () {
+    test('null and zero durations both display as zero minutes', () {
+      for (final duration in [null, 0]) {
+        final grade = AssessmentModel.fromJson({
+          'id': 1,
+          'module_id': 1,
+          'title': 'Quiz',
+          'score': 12,
+          'assessment_date': '2026-05-01',
+          'study_duration': duration,
+        });
+        expect(grade.studyDuration, 0);
+      }
+    });
+
     test('parses API field names, nullable values, and dates', () {
       final assessment = AssessmentModel.fromJson({
         'id': 7,

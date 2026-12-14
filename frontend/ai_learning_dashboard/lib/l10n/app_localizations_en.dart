@@ -163,7 +163,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modulesTitle => 'My Modules';
 
   @override
-  String get modulesSearchHint => 'Search a module (name or code)...';
+  String get modulesSearchHint => 'Module name or code';
 
   @override
   String get modulesAdd => 'Add module';
@@ -548,7 +548,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assessmentScoreRange => 'Between 0 and 20';
 
   @override
-  String get assessmentStudyMinutesLabel => 'Study (minutes)';
+  String get assessmentStudyMinutesLabel => 'Study duration (minutes)';
 
   @override
   String get assessmentNonNegativeInteger => 'Non-negative whole number';
@@ -1114,12 +1114,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiLoadErrorTitle => 'Unable to load AI results';
 
   @override
-  String get recommendationsSimulationBadge =>
-      'Local simulation · illustrative result';
+  String get recommendationsRulesBadge =>
+      'Illustrative result · Advice based on educational rules';
 
   @override
   String get recommendationsExplanation =>
-      'Priorities, reasons, and actions come from simple pedagogical rules (average below 10/20, downward trend). They are not a diagnosis of the student\'s abilities.';
+      'Priorities, reasons, and actions come from simple pedagogical rules (average below 12/20, downward trend). They are not a diagnosis of the student\'s abilities.';
 
   @override
   String recommendationsCount(int count) {
@@ -1271,11 +1271,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'There is only one assessment in this period.';
 
   @override
-  String recommendationReasonBelowTen(String score) {
-    return 'The average of $score/20 is below 10/20.';
-  }
-
-  @override
   String recommendationReasonBelowTwelve(String score) {
     return 'The average of $score/20 is below 12/20.';
   }
@@ -1363,7 +1358,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statisticsSelectSeries => 'Select a module to show its grades.';
 
   @override
-  String get offlineSnapshot => 'Offline · last viewed data';
+  String get offlineSnapshot =>
+      'Offline · Read only. The server is required to save changes.';
+
+  @override
+  String get offlineLastSync => 'Last partial refresh';
+
+  @override
+  String get offlineUnknownSync => 'Last sync time unknown';
+
+  @override
+  String get offlineLogin =>
+      'Unable to sign in. The server must be reachable to verify your credentials. Try again when connected.';
+
+  @override
+  String get weakModuleReason => 'Needs review · Average below 12/20';
+
+  @override
+  String get noPriorityTitle => 'No priority advice';
+
+  @override
+  String get noPriorityBody =>
+      'Grades in this selection are stable or improving. No review threshold was reached.';
 
   @override
   String get remindersTitle => 'Study reminders';
@@ -1427,4 +1443,171 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statisticsCompareSelect => 'Select the modules to compare.';
+
+  @override
+  String get studentInsightsTitle => 'My smart insights';
+
+  @override
+  String get studentInsightsPriorities => 'My revision priorities';
+
+  @override
+  String get studentInsightsPerformance => 'My next results';
+
+  @override
+  String get studentInsightsProfile => 'My learning profile';
+
+  @override
+  String get studentInsightsAdvice => 'My personalised advice';
+
+  @override
+  String get studentInsightsLoadError =>
+      'Your insights couldn’t be loaded right now.';
+
+  @override
+  String get studentInsightsNoModules => 'Add a module to get started.';
+
+  @override
+  String get studentInsightsNoGrades => 'No grades recorded yet.';
+
+  @override
+  String get studentInsightsNeedMoreGrades =>
+      'At least two grades in a module are needed for an insight.';
+
+  @override
+  String get studentInsightsPriorityNote =>
+      'Use this to plan revision, not to predict failure.';
+
+  @override
+  String get studentInsightsPriorityHigh => 'High priority';
+
+  @override
+  String get studentInsightsPriorityMedium => 'Medium priority';
+
+  @override
+  String get studentInsightsPriorityLow => 'Low priority';
+
+  @override
+  String studentInsightsCurrentAverage(String value) {
+    return 'Current average: $value';
+  }
+
+  @override
+  String get studentInsightsHighExplanation =>
+      'Consider putting this module first in your revision plan.';
+
+  @override
+  String get studentInsightsMediumExplanation =>
+      'Set aside a revision session for this module.';
+
+  @override
+  String get studentInsightsLowExplanation =>
+      'You can review this module after your higher priorities.';
+
+  @override
+  String get studentInsightsHighAdvice =>
+      'Revisit the topics you find hardest and redo a worked exercise.';
+
+  @override
+  String get studentInsightsMediumAdvice =>
+      'Plan a short review and check your understanding with a few exercises.';
+
+  @override
+  String get studentInsightsLowAdvice =>
+      'Keep what you’ve learned fresh with regular review.';
+
+  @override
+  String get studentInsightsNextGrade => 'Estimated next grade';
+
+  @override
+  String get studentInsightsEstimate => 'An estimate, not a confirmed grade.';
+
+  @override
+  String get studentInsightsPredictionError =>
+      'The estimate for this module couldn’t be loaded.';
+
+  @override
+  String get studentInsightsPredictionUnavailable =>
+      'No estimate is available for this module yet.';
+
+  @override
+  String get studentInsightsRecentGrades => 'Recent grades, oldest to newest';
+
+  @override
+  String get studentInsightsTrendStable => 'Your latest grade is unchanged.';
+
+  @override
+  String studentInsightsTrendUp(String value) {
+    return 'Latest grade change: +$value out of 20.';
+  }
+
+  @override
+  String studentInsightsTrendDown(String value) {
+    return 'Latest grade change: −$value out of 20.';
+  }
+
+  @override
+  String get studentInsightsSimilarModules =>
+      'Your results and study patterns are too similar to form distinct groups.';
+
+  @override
+  String get studentInsightsNeedMoreModules =>
+      'Record grades in several modules to compare their profiles.';
+
+  @override
+  String get studentInsightsProfileNote =>
+      'Groups bring together modules with similar patterns. They don’t assess your abilities.';
+
+  @override
+  String get studentInsightsNoSessions =>
+      'No study sessions recorded for these modules.';
+
+  @override
+  String get studentInsightsGroupReview => 'Results to improve';
+
+  @override
+  String get studentInsightsGroupSolid => 'Strong results';
+
+  @override
+  String get studentInsightsGroupConsolidate => 'Results to build on';
+
+  @override
+  String studentInsightsGroupAverage(String value) {
+    return 'Module average: $value';
+  }
+
+  @override
+  String get studentInsightsGroupLowerStudy =>
+      'Less recorded study time per assessment than in the other groups.';
+
+  @override
+  String get studentInsightsGroupHigherStudy =>
+      'More recorded study time per assessment than in the other groups.';
+
+  @override
+  String get studentInsightsGroupNoStudy =>
+      'No study sessions recorded in this group.';
+
+  @override
+  String get studentInsightsGroupIntermediateStudy =>
+      'Study time per assessment is in between the other groups.';
+
+  @override
+  String get studentInsightsGroupComparableStudy =>
+      'Recorded study time per assessment is similar to the other groups.';
+
+  @override
+  String get studentInsightsGroupLowerLabel => 'Less study per assessment';
+
+  @override
+  String get studentInsightsGroupHigherLabel => 'More study per assessment';
+
+  @override
+  String get studentInsightsGroupNoStudyLabel => 'No logged sessions';
+
+  @override
+  String get studentInsightsAdviceError =>
+      'Your advice couldn’t be loaded right now.';
+
+  @override
+  String get studentInsightsNoAdvice => 'No personalised advice to show yet.';
 }

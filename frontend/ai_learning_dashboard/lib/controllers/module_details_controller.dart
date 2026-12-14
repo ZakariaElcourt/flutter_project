@@ -24,6 +24,13 @@ class ModuleDetailsController extends ChangeNotifier {
   ModuleDetailsStatus _status;
   String? _errorMessage;
   bool _isMutating = false;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
   LearningModule? get module => _module;
   ModuleDetailsStatus get status => _status;
@@ -46,7 +53,7 @@ class ModuleDetailsController extends ChangeNotifier {
       _status = ModuleDetailsStatus.error;
     }
 
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   Future<bool> createAssessment(ModuleAssessmentInput input) {
@@ -84,19 +91,19 @@ class ModuleDetailsController extends ChangeNotifier {
     } on ModuleDetailsRepositoryException catch (error) {
       _errorMessage = error.message;
       _isMutating = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
       return false;
     } catch (error) {
       _errorMessage =
           'Erreur inattendue lors de la $action de l’évaluation : $error';
       _isMutating = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
       return false;
     }
 
-    await loadModule();
+    if (!_disposed) await loadModule();
     _isMutating = false;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
     return true;
   }
 }

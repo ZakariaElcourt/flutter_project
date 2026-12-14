@@ -41,9 +41,10 @@ def train_ai_models(
 @router.get("/status", response_model=AIStatusResponse)
 def read_ai_status(
     user: Annotated[User, Depends(get_current_user)],
+    db: Session = Depends(get_db),
 ) -> AIStatusResponse:
-    """Retourne l'état et la date d'entraînement des modèles sauvegardés."""
-    return get_ai_status(user.id)
+    """Retourne l'état des modèles et des groupes actuels du compte."""
+    return get_ai_status(db, user.id)
 
 
 @router.get("/decision-tree", response_model=DecisionTreeResponse)

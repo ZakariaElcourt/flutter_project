@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:ai_learning_dashboard/core/network/api_client.dart';
+import 'package:ai_learning_dashboard/l10n/app_localizations.dart';
+import 'package:ai_learning_dashboard/screens/ai_home.dart';
 import 'package:ai_learning_dashboard/screens/assistant_chat_sheet.dart';
 import 'package:ai_learning_dashboard/services/chat_repository.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +19,84 @@ http.Response _json(Object? value) => http.Response(
 );
 
 void main() {
+  testWidgets('AI home opens chat or prepares each suggested question', (tester) async {
+    final drafts = <String?>[];
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: AiHome(
+        onChat: ([draft]) => drafts.add(draft),
+        onInsights: () {},
+        onRecommendations: () {},
+      ),
+    ));
+    await tester.tap(find.text('Ask a question'));
+    await tester.pumpAndSettle();
+    expect(drafts, [null]);
+    for (final label in ['Plan my revision', 'Explain a concept', 'Quiz me']) {
+      final action = find.text(label);
+      await tester.ensureVisible(action);
+      await tester.pumpAndSettle();
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(drafts.last, isNotEmpty);
+    }
+    expect(drafts.toSet(), hasLength(4));
+  });
+
+  testWidgets('conversation menu renames, cancels and confirms deletion', (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var title = 'Revision';
+    var deleted = false;
+    final api = ApiClient(
+      baseUrl: 'http://localhost:8000',
+      client: MockClient((request) async {
+        if (request.url.path == '/chat/conversations') {
+          return _json(deleted ? [] : [{'id': 'c-1', 'title': title}]);
+        }
+        expect(request.url.path, _conversation);
+        if (request.method == 'PUT') {
+          title = jsonDecode(request.body)['title'] as String;
+        }
+        if (request.method == 'DELETE') {
+          deleted = true;
+          return http.Response('', 204);
+        }
+        return _json({'id': 'c-1', 'title': title, 'documents': [], 'messages': []});
+      }),
+    )..setAuthToken('test-session');
+    addTearDown(api.close);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: AssistantChatSheet(
+        repository: ChatRepository(api),
+        onConversationChanged: (_) {},
+      )),
+    ));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder finder) async {
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+    final menu = find.byType(PopupMenuButton<String>);
+    await tap(menu);
+    await tap(find.text('Rename'));
+    await tester.enterText(find.byType(TextFormField), 'Mobile');
+    await tap(find.text('Save'));
+    expect(title, 'Mobile');
+    await tap(menu);
+    await tap(find.text('Delete'));
+    await tap(find.text('Cancel'));
+    expect(deleted, isFalse);
+    await tap(menu);
+    await tap(find.text('Delete'));
+    await tap(find.widgetWithText(FilledButton, 'Delete'));
+    expect(deleted, isTrue);
+  });
+
   testWidgets('creates a thread, sends with JWT, and can inspect a citation', (
     tester,
   ) async {

@@ -13,15 +13,12 @@ class FastApiAiInsightsRepository implements AiInsightsRepository {
   @override
   Future<AiInsightsSnapshot> fetchInsights() async {
     try {
-      final status = await _api.getAIStatus();
       final insights = await _api.getAIInsights();
-      final decisionTree = await _api.getDecisionTree();
-      final clusters = await _api.getClusters();
       return AiInsightsSnapshot(
-        status: status,
+        status: insights.models,
         insights: insights,
-        decisionTree: decisionTree,
-        clusters: clusters,
+        decisionTree: insights.decisionTree,
+        clusters: insights.clusters,
       );
     } on ApiException catch (error) {
       throw AiInsightsRepositoryException(error.message);

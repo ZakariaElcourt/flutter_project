@@ -1,5 +1,7 @@
 """Routes REST de gestion du profil étudiant."""
 
+import logging
+import re
 import uuid
 from pathlib import Path
 from typing import Annotated
@@ -18,6 +20,7 @@ from app.schemas.student_profile import (
 )
 from app.services import student_profile_service
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/profile", tags=["Profile"])
 
 MAX_AVATAR_BYTES = 5 * 1024 * 1024
@@ -43,18 +46,40 @@ def _detect_avatar_extension(data: bytes) -> str | None:
     return None
 
 
-def _delete_local_avatar(avatar_url: str | None) -> None:
-    """Supprime l'ancien fichier d'avatar s'il appartient à l'application."""
+def _reject_managed_avatar_override(
+    avatar_url: str | None,
+    *,
+    current_avatar_url: str | None = None,
+) -> None:
+    """Les nouvelles références locales proviennent uniquement de l'upload."""
+    if (
+        avatar_url is not None
+        and avatar_url.startswith(_AVATAR_URL_PREFIX)
+        and avatar_url != current_avatar_url
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Utilisez l'envoi de fichier pour modifier un avatar local.",
+        )
+
+
+def _delete_local_avatar(avatar_url: str | None, user_id: int) -> None:
+    """Supprime uniquement un fichier généré pour le propriétaire connecté."""
     if not avatar_url or not avatar_url.startswith(_AVATAR_URL_PREFIX):
         return
     filename = avatar_url[len(_AVATAR_URL_PREFIX) :]
-    if not filename or "/" in filename or "\\" in filename or filename in {".", ".."}:
+    if re.fullmatch(rf"user_{user_id}_[0-9a-f]{{32}}\.(?:png|jpeg)", filename) is None:
         return
-    target = (_avatar_directory() / filename).resolve()
-    if target.parent != _avatar_directory().resolve():
-        return
-    target.unlink(missing_ok=True)
 
+    directory = _avatar_directory().resolve()
+    target = directory / filename
+    if target.is_symlink() or target.resolve().parent != directory:
+        return
+    try:
+        target.unlink(missing_ok=True)
+    except OSError:
+        # Le changement de profil est déjà enregistré ; ne pas exposer le chemin.
+        logger.warning("Impossible de nettoyer un ancien fichier d'avatar.")
 
 
 @router.get("/", response_model=StudentProfileResponse)
@@ -83,6 +108,7 @@ def create_profile(
     db: Session = Depends(get_db),
 ) -> StudentProfileResponse:
     """Crée le profil unique de l'application."""
+    _reject_managed_avatar_override(profile_data.avatar_url)
     return student_profile_service.create_student_profile(
         db,
         profile_data,
@@ -104,6 +130,10 @@ def update_profile(
             detail="Aucun profil étudiant n'a été créé.",
         )
     previous_avatar_url = existing.avatar_url
+    _reject_managed_avatar_override(
+        profile_data.avatar_url,
+        current_avatar_url=previous_avatar_url,
+    )
 
     profile = student_profile_service.update_student_profile(
         db,
@@ -115,11 +145,8 @@ def update_profile(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Aucun profil étudiant n'a été créé.",
         )
-    if (
-        "avatar_url" in profile_data.model_fields_set
-        and profile_data.avatar_url is None
-    ):
-        _delete_local_avatar(previous_avatar_url)
+    if "avatar_url" in profile_data.model_fields_set and profile.avatar_url != previous_avatar_url:
+        _delete_local_avatar(previous_avatar_url, user.id)
     return profile
 
 
@@ -172,5 +199,5 @@ async def upload_avatar(
             detail="Aucun profil étudiant n'a été créé.",
         )
 
-    _delete_local_avatar(previous_url)
+    _delete_local_avatar(previous_url, user.id)
     return updated

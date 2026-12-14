@@ -1,5 +1,6 @@
 """Tests des routes assessments sur une base SQLite temporaire."""
 
+import sqlite3
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -72,6 +73,100 @@ def _assessment_payload(
         "assessment_date": assessment_date,
         "study_duration": study_duration,
     }
+
+
+def test_linked_duration_lifecycle(client: TestClient, tmp_path: Path) -> None:
+    module_id = _create_module(client, "TIME")
+    created = client.post("/assessments/", json=_assessment_payload(module_id, study_duration=25))
+    assert created.status_code == 201
+    assessment_id = created.json()["id"]
+    url = f"/assessments/{assessment_id}"
+
+    def check(minutes: int) -> None:
+        dashboard = client.get("/dashboard/").json()
+        assert dashboard["total_study_minutes"] == minutes
+        assert dashboard["total_study_sessions"] == int(minutes > 0)
+        if minutes:
+            assert client.get(url).json()["study_duration"] == minutes
+        else:
+            assert client.get(url).status_code == 404
+        with sqlite3.connect(tmp_path / "assessments_test.db") as db:
+            rows = db.execute("SELECT assessment_id, duration_minutes FROM study_sessions").fetchall()
+            assert rows == ([(assessment_id, minutes)] if minutes else [])
+            grades = db.execute("SELECT id, study_duration FROM assessments").fetchall()
+            assert grades == rows
+
+    check(25)
+    assert client.put(url, json={"study_duration": 40}).status_code == 200
+    check(40)
+    assert client.put(url, json={"score": 17}).status_code == 200
+    check(40)
+    assert client.delete(url).status_code == 204
+    check(0)
+
+
+def test_eniad_learning_path(client: TestClient) -> None:
+    def module(name: str) -> int:
+        result = client.post("/modules/", json={"name": name, "code": name, "coefficient": 2.5})
+        assert result.status_code == 201
+        return result.json()["id"]
+
+    def grade(mid: int, score: int, day: int) -> int:
+        data = _assessment_payload(mid, score=score, assessment_date=f"2026-05-{day:02d}")
+        result = client.post("/assessments/", json=data)
+        assert result.status_code == 201
+        return result.json()["id"]
+
+    def advice(**params):
+        result = client.get("/recommendations/", params=params)
+        assert result.status_code == 200
+        return result.json()["recommendations"]
+
+    dart = module("Dart")
+    empty = client.get("/dashboard/").json()
+    assert empty["overall_average"] is None
+    assert empty["modules"][0]["trend"] is None
+    assert "NO_GRADES" in advice()[0]["reason_codes"]
+    grade(dart, 14, 1)
+    assert client.get("/dashboard/").json()["modules"][0]["trend"] is None
+    assert "ONE_GRADE" in advice()[0]["reason_codes"]
+    grade(dart, 11, 2)
+    last = grade(dart, 8, 3)
+    flutter = module("Flutter")
+    grade(flutter, 13, 1)
+    grade(flutter, 16, 2)
+
+    def verify(average, trend, overall, priority):
+        data = client.get("/dashboard/").json()
+        assert data["overall_average"] == overall
+        assert data["total_study_minutes"] == 300
+        assert data["total_study_sessions"] == 5
+        assert {m["id"]: (m["average"], m["trend"]) for m in data["modules"]} == {
+            dart: (average, trend), flutter: (14.5, 3)
+        }
+        expected = {"Flutter": "LOW"}
+        if priority:
+            expected["Dart"] = priority
+        assert {r["module_name"]: r["priority"] for r in advice()} == expected
+
+    verify(11, -3, 12.75, "HIGH")
+    url = f"/assessments/{last}"
+    assert client.put(url, json={"score": 11}).status_code == 200
+    verify(12, 0, 13.25, None)
+    assert advice(module_id=dart) == []
+    assert client.put(url, json={"score": 17}).status_code == 200
+    verify(14, 6, 14.25, "LOW")
+    filtered = advice(module_id=dart, start_date="2026-05-01", end_date="2026-05-02")
+    assert [(r["module_name"], r["average"], r["trend"], r["priority"]) for r in filtered] == [
+        ("Dart", 12.5, -3, "HIGH")
+    ]
+    for score in (-1, 21):
+        assert client.put(url, json={"score": score}).status_code == 422
+    verify(14, 6, 14.25, "LOW")
+    for score in (0, 20):
+        result = client.put(url, json={"score": score})
+        assert result.status_code == 200
+        assert result.json()["score"] == score
 
 
 def test_assessment_crud_and_module_filter(client: TestClient) -> None:

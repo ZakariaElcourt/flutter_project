@@ -1,6 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import 'studio_surface.dart';
+
 import '../l10n/l10n.dart';
 import '../models/dashboard_models.dart';
 import '../theme/app_theme.dart';
@@ -36,17 +38,14 @@ class ProgressChart extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: colors.border),
-        boxShadow: AppTheme.shadowFor(context),
-      ),
+      decoration: Studio.panel(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              const StudioIcon(Icons.show_chart_rounded, size: 36),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,7 +101,13 @@ class ProgressChart extends StatelessWidget {
           if (!hasPoints)
             _EmptyChartPlaceholder(height: height, message: effectiveEmpty)
           else
-            SizedBox(height: height, child: LineChart(_buildChartData(colors))),
+            SizedBox(
+              height: height,
+              child: LineChart(
+                _buildChartData(colors),
+                duration: Studio.motion(context),
+              ),
+            ),
         ],
       ),
     );
@@ -122,7 +127,6 @@ class ProgressChart extends StatelessWidget {
       maxX: maxX,
       minY: 0,
       maxY: 20,
-      clipData: const FlClipData.all(),
       gridData: FlGridData(
         show: true,
         drawVerticalLine: false,
@@ -199,7 +203,7 @@ class ProgressChart extends StatelessWidget {
       lineTouchData: LineTouchData(
         handleBuiltInTouches: true,
         touchTooltipData: LineTouchTooltipData(
-          getTooltipColor: (_) => colors.surfaceElevated,
+          getTooltipColor: (_) => Studio.ink,
           tooltipBorderRadius: BorderRadius.circular(12),
           tooltipPadding: const EdgeInsets.symmetric(
             horizontal: 12,
@@ -219,7 +223,7 @@ class ProgressChart extends StatelessWidget {
               return LineTooltipItem(
                 '$formattedScore / 20',
                 TextStyle(
-                  color: colors.textPrimary,
+                  color: Studio.paper,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
@@ -227,7 +231,7 @@ class ProgressChart extends StatelessWidget {
                   TextSpan(
                     text: ' • ${point.label}$moduleSuffix',
                     style: TextStyle(
-                      color: colors.textSecondary,
+                      color: Studio.paper.withValues(alpha: .88),
                       fontWeight: FontWeight.w500,
                       fontSize: 11,
                     ),
@@ -241,7 +245,7 @@ class ProgressChart extends StatelessWidget {
       lineBarsData: [
         LineChartBarData(
           spots: spots,
-          isCurved: true,
+          isCurved: false,
           preventCurveOverShooting: true,
           barWidth: 3.2,
           isStrokeCapRound: true,
@@ -264,7 +268,7 @@ class ProgressChart extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                colors.blue.withValues(alpha: 0.22),
+                colors.blue.withValues(alpha: 0.14),
                 colors.violet.withValues(alpha: 0.08),
                 colors.violet.withValues(alpha: 0.0),
               ],

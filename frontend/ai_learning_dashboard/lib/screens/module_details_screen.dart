@@ -1,6 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../widgets/studio_surface.dart';
+
 import '../controllers/module_details_controller.dart';
 import '../l10n/l10n.dart';
 import '../models/dashboard_models.dart';
@@ -337,18 +339,7 @@ class _ModuleHeader extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: context.semanticColors.infoSoft,
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Icon(
-                Icons.menu_book_rounded,
-                color: context.semanticColors.blue,
-              ),
-            ),
+            const StudioIcon(Icons.menu_book_rounded, size: 50),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -408,21 +399,7 @@ class _AverageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            context.semanticColors.navy,
-            context.semanticColors.blue,
-            context.semanticColors.violet,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: AppTheme.shadowFor(context),
-      ),
+    return StudioBanner(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -681,7 +658,7 @@ class _AssessmentHistoryChart extends StatelessWidget {
                   ),
               ],
               isCurved: false,
-              barWidth: 3,
+              barWidth: 3.2,
               isStrokeCapRound: true,
               color: context.semanticColors.blue,
               dotData: const FlDotData(show: true),
@@ -693,7 +670,7 @@ class _AssessmentHistoryChart extends StatelessWidget {
           ],
           lineTouchData: LineTouchData(
             touchTooltipData: LineTouchTooltipData(
-              getTooltipColor: (_) => context.semanticColors.navy,
+              getTooltipColor: (_) => Studio.ink,
               getTooltipItems: (spots) => spots.map((spot) {
                 final index = spot.x.round().clamp(0, assessments.length - 1);
                 final assessment = assessments[index];
@@ -972,6 +949,7 @@ class _AssessmentFormDialogState extends State<_AssessmentFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
   late final TextEditingController _scoreController;
+  late final TextEditingController _durationController;
   late DateTime _date;
 
   @override
@@ -984,6 +962,9 @@ class _AssessmentFormDialogState extends State<_AssessmentFormDialog> {
           ? ''
           : AcademicFormatters.formatScore(assessment.score),
     );
+    _durationController = TextEditingController(
+      text: (assessment?.studyDuration ?? 0).toString(),
+    );
     _date = assessment?.date ?? DateTime.now();
   }
 
@@ -991,6 +972,7 @@ class _AssessmentFormDialogState extends State<_AssessmentFormDialog> {
   void dispose() {
     _titleController.dispose();
     _scoreController.dispose();
+    _durationController.dispose();
     super.dispose();
   }
 
@@ -1009,12 +991,16 @@ class _AssessmentFormDialogState extends State<_AssessmentFormDialog> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
+    final minutes = int.parse(_durationController.text.trim());
 
     Navigator.of(context).pop(
       ModuleAssessmentInput(
         title: _titleController.text.trim(),
         score: double.parse(_scoreController.text.trim().replaceAll(',', '.')),
         date: _date,
+        studyDuration: minutes == widget.assessment?.studyDuration
+            ? null
+            : minutes,
         notes: widget.assessment?.notes,
       ),
     );
@@ -1071,6 +1057,20 @@ class _AssessmentFormDialogState extends State<_AssessmentFormDialog> {
                     return context.l10n.assessmentScoreRangeFull;
                   }
                   return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _durationController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: context.l10n.assessmentStudyMinutesLabel,
+                ),
+                validator: (value) {
+                  final minutes = int.tryParse(value?.trim() ?? '');
+                  return minutes == null || minutes < 0
+                      ? context.l10n.assessmentNonNegativeInteger
+                      : null;
                 },
               ),
               const SizedBox(height: 12),

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'studio_surface.dart';
+
 import '../theme/app_theme.dart';
 
 String studyCopy(BuildContext context, String fr, String en, String ar) =>
@@ -38,7 +40,7 @@ class StudyAuthFrame extends StatelessWidget {
             final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
             final wide = viewport.maxWidth >= 940 && scale < 1.35;
             final tight = viewport.maxWidth < 380 || viewport.maxHeight < 560;
-            final inset = tight ? 16.0 : 28.0;
+            final inset = tight ? 16.0 : 22.0;
             final panel = DecoratedBox(
               decoration: BoxDecoration(
                 color: colors.surface,
@@ -47,7 +49,7 @@ class StudyAuthFrame extends StatelessWidget {
                 boxShadow: AppTheme.shadowFor(context),
               ),
               child: Padding(
-                padding: EdgeInsets.all(tight ? 20 : 36),
+                padding: EdgeInsets.all(tight ? 18 : 26),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,8 +111,14 @@ class StudyAuthFrame extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const _StudioLockup(),
-                              const SizedBox(height: 18),
+                              StudioBanner(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 22,
+                                  vertical: tight ? 20 : 32,
+                                ),
+                                child: const _StudioLockup(onBanner: true),
+                              ),
+                              const SizedBox(height: 14),
                               panel,
                             ],
                           ),
@@ -126,7 +134,8 @@ class StudyAuthFrame extends StatelessWidget {
 }
 
 class _StudioLockup extends StatelessWidget {
-  const _StudioLockup({this.onTint = false});
+  const _StudioLockup({this.onTint = false, this.onBanner = false});
+  final bool onBanner;
 
   final bool onTint;
 
@@ -141,12 +150,20 @@ class _StudioLockup extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: onTint ? colors.surface : scheme.primary,
+              color: onBanner
+                  ? Studio.paper.withValues(alpha: .16)
+                  : onTint
+                  ? colors.surface
+                  : scheme.primary,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Icon(
               Icons.school_rounded,
-              color: onTint ? scheme.primary : scheme.onPrimary,
+              color: onBanner
+                  ? Studio.paper
+                  : onTint
+                  ? scheme.primary
+                  : scheme.onPrimary,
             ),
           ),
         ),
@@ -155,7 +172,8 @@ class _StudioLockup extends StatelessWidget {
           child: Text(
             'AI Learning Dashboard',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: colors.textPrimary,
+              color: onBanner ? Studio.paper : colors.textPrimary,
+              fontSize: onBanner ? 19 : null,
               fontWeight: FontWeight.w800,
             ),
           ),

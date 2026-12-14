@@ -17,6 +17,9 @@ class MotionIndexedStack extends StatefulWidget {
 
 class _MotionIndexedStackState extends State<MotionIndexedStack>
     with SingleTickerProviderStateMixin {
+  // Mount a tab on first visit, then keep its forms and scroll position.
+  late final Set<int> _visited = {widget.index};
+
   late final AnimationController _time = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 180),
@@ -36,6 +39,7 @@ class _MotionIndexedStackState extends State<MotionIndexedStack>
   void didUpdateWidget(covariant MotionIndexedStack oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.index != oldWidget.index) {
+      _visited.add(widget.index);
       if (MediaQuery.disableAnimationsOf(context)) {
         _time.value = 1;
       } else {
@@ -57,7 +61,18 @@ class _MotionIndexedStackState extends State<MotionIndexedStack>
       opacity: reduced ? const AlwaysStoppedAnimation(1.0) : _opacity,
       child: SlideTransition(
         position: reduced ? const AlwaysStoppedAnimation(Offset.zero) : _offset,
-        child: IndexedStack(index: widget.index, children: widget.children),
+        child: IndexedStack(
+          index: widget.index,
+          children: [
+            for (var i = 0; i < widget.children.length; i++)
+              TickerMode(
+                enabled: i == widget.index,
+                child: _visited.contains(i)
+                    ? widget.children[i]
+                    : const SizedBox.shrink(),
+              ),
+          ],
+        ),
       ),
     );
   }

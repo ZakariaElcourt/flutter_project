@@ -128,30 +128,84 @@ def vector(text: str) -> dict[str, float]:
     return {str(i): round(float(v), 6) for i, v in zip(row.indices, row.data)}
 
 
+# Keep persisted vectors compatible. Canonical terms supplement character similarity.
+_STOP = set("""
+le les des qu il elle on peut faire savoir sujet propos information informations une un du de la et en sur au aux que est qui se ou ce ces cet cette ca cela
+quelle quel quelles quels combien pour dans selon dit parle trouve indique contient concerne fait
+donne moi dis peux vous expliquer explique detaille comment quand pourquoi avec plus par
+cours fichier joint importe document documents texte pdf extrait support page passage
+what which where when why how much does is are about of to in on and the an this that
+please tell me from with file uploaded attached according say says explain chapter
+ما هو هي في من عن على هل الى اشرح حسب هذا هذه ما هو ماذا يقول الملف المستند الوثيقة
+chapitre section الفصل chapitre resume resumer summarize summary لخص
+""".split())
+_GROUPS = (
+    "cout couts coute coutent couter prix tarif cost price تكلفة التكلفة السعر سعر",
+    "fondateur fondateurs fondatrice fondatrices fonde fondee fondes fondees founder founders founded",
+    "deadline echeance delai الموعد الاجل",
+    "but objectif objectifs goal goals purpose aim هدف الهدف الاهداف",
+    "methode method approach approche الطريقة المنهج",
+    "risque risques risk risks المخاطر",
+    "apprentissage learning التعلم",
+    "machine automatique الالي",
+    "intelligence الذكاء", "artificielle artificial الاصطناعي",
+    "reseau reseaux network networks الشبكة الشبكات",
+    "neural neurones neuronaux العصبية",
+    "definition meaning signification تعريف",
+    "examen exam الامتحان",
+    "date تاريخ التاريخ",
+    "projet project المشروع",
+)
+_ALIAS = {term: group.split()[0] for group in _GROUPS for term in group.split()}
+
+
+def terms(text: str) -> set[str]:
+    simple = "".join(c for c in unicodedata.normalize("NFKD", text.casefold())
+                     if not unicodedata.combining(c))
+    # Strip generic French question frames without weakening subject matching.
+    simple = re.sub(
+        r"^\s*(?:comment\s+(?:fonctionne(?:nt)?|marche(?:nt)?)|"
+        r"a\s+quoi\s+ser(?:t|vent)|c.est\s+quoi)\b[\s:,-]*", "", simple,
+    )
+    simple = re.sub(r"\bdate limite\b", "deadline", simple)
+    simple = re.sub(r"\b(?:chapitre|chapter|الفصل)\s+(\d+)\b", r"chap\1", simple)
+    simple = re.sub(r"\b(?:deuxieme chapitre|second chapter|الفصل الثاني)\b", "chap2", simple)
+    simple = re.sub(r"\b(?:premier chapitre|first chapter|الفصل الاول)\b", "chap1", simple)
+    simple = re.sub(r"\b(deuxieme|second|الثاني)\b", "2", simple)
+    simple = re.sub(r"\b(premier|first|الاول)\b", "1", simple)
+    return {_ALIAS.get(t, t) for t in re.findall(r"[^\W_]+", simple)
+            if (len(t) >= 2 or t.isdecimal()) and t not in _STOP}
+
+
+def _spread(rows, count):
+    return [rows[i * (len(rows) - 1) // max(count - 1, 1)] for i in range(count)]
+
+
 def select_passages(question: str, rows: list[dict], *, summary: bool = False) -> list[dict]:
     if summary:
-        n = len(rows)
-        count = min(n, 12)
-        return [rows[i * (n - 1) // max(count - 1, 1)] for i in range(count)]
+        groups = {}
+        for row in rows:
+            groups.setdefault(row.get("document_id"), []).append(row)
+        # Allocate one slot per file before distributing spare slots by length.
+        sizes = {key: 1 for key in groups}
+        for _ in range(min(len(rows), 12) - len(groups)):
+            key = max(groups, key=lambda k: len(groups[k]) / sizes[k])
+            sizes[key] += 1
+        return [r for k, group in groups.items() for r in _spread(group, sizes[k])]
+    wanted = terms(question)
+    if not wanted:
+        return []
     query = vector(question)
-    stop = {"what", "which", "where", "when", "with", "from", "please", "tell", "about",
-            "dans", "quelle", "quel", "quels", "quelles", "pour", "peux", "consulter",
-            "cours", "fichier", "document", "comment", "quand", "avec", "donne",
-            "reponds", "donnees", "readme", "faut", "this", "that", "could", "under"}
-    def terms(text):
-        simple = unicodedata.normalize("NFKD", text.casefold())
-        ascii_accents = "".join(c for c in simple if not unicodedata.combining(c))
-        return set(re.findall(r"[^\W_]{4,}", ascii_accents)) - stop
-
-    query_terms = terms(question)
+    required = {t for t in wanted if re.fullmatch(r"chap[0-9]+", t)}
+    # A project name alone is not evidence of its founder.
+    required |= wanted & {"fondateur"}
     scores = []
     for i, row in enumerate(rows):
+        overlap = wanted & terms(row["excerpt"])
+        if not overlap or not required <= overlap or len(overlap) * 2 < len(wanted):
+            continue
         saved = row["vector"]
-        similarity = sum(query[k] * saved.get(k, 0) for k in query)
-        overlap = query_terms & terms(row["excerpt"])
-        exact_score = min(len(overlap), 3) * 0.11
-        score = similarity + exact_score
-        if score >= 0.13:
-            scores.append((score, i))
-    scores.sort(key=lambda pair: (-pair[0], pair[1]))
-    return [rows[i] for _, i in scores[:4]]
+        similarity = sum(v * saved.get(k, 0) for k, v in query.items())
+        scores.append((len(overlap), similarity, i))
+    scores.sort(key=lambda x: (-x[0], -x[1], x[2]))
+    return [rows[i] for hits, _, i in scores[:4] if hits == scores[0][0]]

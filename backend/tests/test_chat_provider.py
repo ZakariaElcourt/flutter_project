@@ -32,3 +32,31 @@ def test_missing_key_is_actionable(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     with pytest.raises(chat_provider.ChatUnavailable, match="API_GEMINI"):
         chat_provider.complete("system", "question", [])
+
+@pytest.mark.parametrize("finish,parts,expected", [
+    ("STOP", [{"text": "Réponse complète."}], "Réponse complète."),
+    ("MAX_TOKENS", [{"text": "Début de réponse"}],
+        "Début de réponse\n\nRéponse interrompue : limite de longueur atteinte."),
+    ("MAX_TOKENS", [{"thought": True, "text": "Texte interne invisible"}], None),
+])
+def test_length_budget_and_truncation_do_not_retry(monkeypatch, finish, parts, expected):
+    monkeypatch.setenv("API_GEMINI", "test-only-not-a-key")
+    monkeypatch.delenv("LLM_MAX_TOKENS", raising=False)
+    monkeypatch.setenv("LLM_TEMPERATURE", "0.2")
+    calls = []
+
+    class Stub:
+        def open(self, request, timeout):
+            calls.append(json.loads(request.data))
+            return io.BytesIO(json.dumps({"candidates": [{"finishReason": finish,
+                              "content": {"parts": parts}}]}).encode())
+
+    monkeypatch.setattr(chat_provider, "build_opener", lambda *_: Stub())
+    if expected is None:
+        with pytest.raises(chat_provider.ChatUnavailable, match="limite de longueur"):
+            chat_provider.complete("system", "question", [])
+    else:
+        assert chat_provider.complete("system", "question", []) == expected
+    assert len(calls) == 1
+    assert calls[0]["generationConfig"] == {"maxOutputTokens": 1024, "temperature": 0.2}
+

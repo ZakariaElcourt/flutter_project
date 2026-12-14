@@ -48,6 +48,7 @@ class FastApiStatisticsRepository implements StatisticsRepository {
         moduleStatistics: moduleStatistics,
       );
     } on ApiException catch (error) {
+      if (id != null && error.isNotFound) throw StatisticsModuleMissing();
       throw StatisticsRepositoryException(error.message);
     }
   }
