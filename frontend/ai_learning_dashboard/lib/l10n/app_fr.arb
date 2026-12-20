@@ -220,7 +220,7 @@
   "assessmentTitleRequired": "Veuillez saisir un intitulé.",
   "assessmentScoreLabel": "Note (/ 20)",
   "assessmentScoreRange": "Entre 0 et 20",
-  "assessmentStudyMinutesLabel": "Étude (minutes)",
+  "assessmentStudyMinutesLabel": "Durée d'étude (minutes)",
   "assessmentNonNegativeInteger": "Entier positif ou nul",
   "assessmentDateLabel": "Date de l'évaluation",
   "assessmentSaveButton": "Enregistrer la note",
@@ -479,8 +479,8 @@
     }
   },
   "aiLoadErrorTitle": "Impossible de charger les résultats IA",
-  "recommendationsRulesBadge": "Conseils issus de règles pédagogiques",
-  "recommendationsExplanation": "Les priorités, motifs et actions proviennent de règles pédagogiques simples (moyenne sous 10/20, tendance en baisse). Ils ne constituent pas un diagnostic des capacités de l'étudiant.",
+  "recommendationsRulesBadge": "Résultat illustratif · Conseil fondé sur des règles pédagogiques",
+  "recommendationsExplanation": "Les priorités, motifs et actions proviennent de règles pédagogiques simples (moyenne sous 12/20, tendance en baisse). Ils ne constituent pas un diagnostic des capacités de l'étudiant.",
   "recommendationsCount": "{count} recommandation(s)",
   "@recommendationsCount": {
     "placeholders": {
@@ -540,7 +540,6 @@
   "recommendationActionOneGrade": "Ajoutez d’autres évaluations pour suivre votre progression.",
   "recommendationReasonNoGrades": "Aucune évaluation dans la période.",
   "recommendationReasonOneGrade": "Une seule évaluation dans la période.",
-  "recommendationReasonBelowTen": "La moyenne de {score}/20 est inférieure à 10/20.",
   "recommendationReasonBelowTwelve": "La moyenne de {score}/20 est inférieure à 12/20.",
   "recommendationReasonDecline": "La dernière note a baissé de {points} points.",
   "recommendationReasonProgress": "La moyenne est de {score}/20 et la tendance est stable ou positive.",
@@ -571,13 +570,6 @@
       },
       "sessions": {
         "type": "int"
-      }
-    }
-  },
-  "@recommendationReasonBelowTen": {
-    "placeholders": {
-      "score": {
-        "type": "String"
       }
     }
   },
@@ -626,7 +618,13 @@
   "csvSaved": "Fichier CSV enregistré.",
   "csvError": "Impossible d’enregistrer le fichier CSV.",
   "statisticsSelectSeries": "Sélectionnez un module pour afficher ses notes.",
-  "offlineSnapshot": "Hors connexion · dernières données consultées",
+  "offlineSnapshot": "Hors connexion · Lecture seule. Le serveur est nécessaire pour enregistrer les modifications.",
+  "offlineLastSync": "Dernière actualisation partielle",
+  "offlineUnknownSync": "Date de synchronisation inconnue",
+  "offlineLogin": "Impossible de se connecter. Le serveur doit être accessible pour vérifier vos identifiants. Réessayez lorsque la connexion est rétablie.",
+  "weakModuleReason": "À retravailler · Moyenne inférieure à 12/20",
+  "noPriorityTitle": "Aucun conseil prioritaire",
+  "noPriorityBody": "Les notes de cette sélection sont stables ou en hausse. Aucun seuil de révision n’est atteint.",
   "remindersTitle": "Rappels de révision",
   "remindersNotification": "Votre séance de révision est prévue maintenant.",
   "remindersAdd": "Planifier un rappel",

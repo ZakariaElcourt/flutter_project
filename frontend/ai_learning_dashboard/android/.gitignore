@@ -12,8 +12,3 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
-
-# Le wrapper Gradle est portable; les paramètres locaux restent ignorés.
-!/gradlew
-!/gradlew.bat
-!/gradle/wrapper/gradle-wrapper.jar

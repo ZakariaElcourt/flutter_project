@@ -1,20 +1,6 @@
 # AI Learning Dashboard
 
-Mini-projet universitaire de l’**ENIAD**, cycle ingénieur **Intelligence Artificielle**, module **Développement Mobile**. Suivez les modules, les notes et les séances, puis consultez les statistiques, les recommandations et l’assistant pédagogique. Ce projet n’est pas destiné à un déploiement commercial.
-
-## Fonctionnalités et structure
-
-- Connexion JWT, modules, notes et séances; statistiques, export PDF et conseils.
-- Trois analyses ML, assistant Gemini/RAG et citations; parcours local sans clé.
-- Interface Flutter/Dart en français, anglais et arabe (RTL).
-
-| Dossier | Contenu |
-|---|---|
-| **backend/app/** | API FastAPI/Python, SQLAlchemy, SQLite, services ML et RAG |
-| **backend/app/ml/pretrained/** | Deux modèles partagés OULAD au format JSON |
-| **backend/migrations/** et **backend/tests/** | Migrations historiques et tests Python |
-| **frontend/ai_learning_dashboard/** | Client Flutter, ressources, tests et intégration Android |
-| **CHATBOT.md** | Modes, confidentialité et scénario sans Gemini |
+Mini-projet universitaire de Développement Mobile. L’application permet de suivre ses modules, notes et séances de révision, de voir des conseils et d’interroger un assistant pédagogique.
 
 ## Architecture
 
@@ -87,13 +73,4 @@ Le RAG importe un document, trouve des passages localement, puis répond avec de
 
 ### Tests et sauvegarde
 
-`pytest` côté backend; `flutter analyze` et `flutter test` côté app. Réserver les bases temporaires et les fichiers synthétiques aux tests.  Ne jamais archiver le dossier de travail complet ou son historique Git : exclure les deux bases, sauvegardes, uploads, jeux de données privés, clés et modèles individuels. Les deux JSON OULAD de `backend/app/ml/pretrained/` doivent rester inclus.
-
-## Vérifications de la version stable
-
-- Suite Python terminée avec code 0 : 193 tests collectés.
-- Analyse Flutter sans anomalie, 161 tests Flutter réussis.
-- Copie sans base existante : démarrage FastAPI, compte et notes synthétiques, OULAD, K-Means et RAG local vérifiés. Douze tests Flutter de connexion/navigation réussis depuis cette copie.
-- Le build Android stabilisé a ensuite été installé et testé sur un téléphone par l’auteur.
-
-Le RAG ne fait pas d’OCR et les citations restent à vérifier. Les métriques OULAD ne mesurent pas la précision sur les étudiants de l’ENIAD. Les écritures mobiles nécessitent un backend joignable; le chat général dépend de la clé Gemini, du réseau et du quota.
+`pytest` côté backend; `flutter analyze` et `flutter test` côté app. Réserver les bases temporaires et les fichiers synthétiques aux tests. Le rapport [FINAL_STABILIZATION_REPORT.md](FINAL_STABILIZATION_REPORT.md) indique les résultats et l’inventaire. Ne jamais archiver le dossier de travail complet ou son historique Git : exclure les deux bases, sauvegardes, uploads, jeux de données privés, clés et modèles individuels. Les deux JSON OULAD de `backend/app/ml/pretrained/` doivent rester inclus.

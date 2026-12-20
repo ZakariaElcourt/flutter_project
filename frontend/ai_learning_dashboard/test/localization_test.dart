@@ -28,6 +28,16 @@ class _MemStorage implements TokenStorage {
 }
 
 void main() {
+  test('FR EN AR use the same pedagogical threshold', () async {
+    for (final language in ['fr', 'en', 'ar']) {
+      final copy = await AppLocalizations.delegate.load(Locale(language));
+      expect(copy.weakModuleReason, contains('12/20'));
+      expect(copy.recommendationsExplanation, contains('12/20'));
+      final reason = copy.recommendationReasonBelowTwelve('11.99');
+      expect(reason, contains(language == 'ar' ? '12 من 20' : '12/20'));
+    }
+  });
+
   test(
     'AppLocalizations supports fr, en, ar and translates keys + plurals',
     () async {
@@ -65,7 +75,7 @@ void main() {
                 'token_type': 'bearer',
                 'expires_in': 1800,
                 'user': {
-                  'id': email == 'ar@example.com' ? 1 : 2,
+                  'id': email == 'ar@gmail.com' ? 1 : 2,
                   'email': email,
                   'is_active': true,
                   'created_at': '2026-01-01T00:00:00',
@@ -153,7 +163,7 @@ void main() {
 
       for (final language in ['fr', 'en', 'ar']) {
         await authController.login(
-          email: '$language@example.com',
+          email: '$language@gmail.com',
           password: 'password1234',
         );
         await tester.pumpAndSettle();

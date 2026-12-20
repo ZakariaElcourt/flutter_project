@@ -10,39 +10,61 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
-  test('offline reads stay scoped to the saved session and original query', () async {
-    FlutterSecureStorage.setMockInitialValues({});
-    var connected = true;
-    ApiClient makeClient() => ApiClient(
-      baseUrl: 'https://learning.example',
-      readCache: SessionReadCache(),
-      client: MockClient((request) async {
-        if (!connected) throw http.ClientException('offline', request.url);
-        return http.Response('{"total_modules":2}', 200);
-      }),
-    );
-    const dates = {'start_date': '2026-12-01', 'end_date': '2026-12-10'};
-    final first = makeClient()..setAuthToken('alice');
-    addTearDown(first.close);
-    await first.cacheCurrentUser({'id': 1});
-    await first.get('/statistics/', queryParameters: dates);
-    connected = false;
+  test(
+    'offline reads stay scoped to the saved session and original query',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      var connected = true;
+      ApiClient makeClient() => ApiClient(
+        baseUrl: 'https://learning.example',
+        readCache: SessionReadCache(),
+        client: MockClient((request) async {
+          if (!connected) throw http.ClientException('offline', request.url);
+          return http.Response('{"total_modules":2}', 200);
+        }),
+      );
+      const dates = {'start_date': '2026-12-01', 'end_date': '2026-12-10'};
+      final first = makeClient()..setAuthToken('alice');
+      addTearDown(first.close);
+      await first.cacheCurrentUser({'id': 1});
+      expect(first.lastDataSync.value, isNull);
+      await first.get('/statistics/', queryParameters: dates);
+      final synced = first.lastDataSync.value;
+      expect(synced, isNotNull);
+      connected = false;
 
-    final reopened = makeClient()..setAuthToken('alice');
-    addTearDown(reopened.close);
-    expect(await reopened.get('/auth/me'), {'id': 1});
-    expect(await reopened.get('/statistics/', queryParameters: dates), {'total_modules': 2});
-    expect(reopened.isOffline.value, isTrue);
-    await expectLater(reopened.get('/statistics/'), throwsA(isA<ApiException>()));
-    await expectLater(reopened.post('/assessments/'), throwsA(isA<ApiException>()));
+      final reopened = makeClient()..setAuthToken('alice');
+      addTearDown(reopened.close);
+      expect(await reopened.get('/auth/me'), {'id': 1});
+      expect(await reopened.get('/statistics/', queryParameters: dates), {
+        'total_modules': 2,
+      });
+      expect(reopened.isOffline.value, isTrue);
+      expect(reopened.lastDataSync.value, synced);
+      await expectLater(
+        reopened.get('/statistics/'),
+        throwsA(isA<ApiException>()),
+      );
+      await expectLater(
+        reopened.post('/assessments/'),
+        throwsA(isA<ApiException>()),
+      );
 
-    reopened.setAuthToken('bob');
-    await expectLater(reopened.get('/auth/me'), throwsA(isA<ApiException>()));
-    reopened.setAuthToken('alice');
-    await reopened.clearAuthSession();
-    reopened.setAuthToken('alice');
-    await expectLater(reopened.get('/auth/me'), throwsA(isA<ApiException>()));
-  });
+      reopened.setAuthToken('bob');
+      expect(reopened.lastDataSync.value, isNull);
+      await expectLater(reopened.get('/auth/me'), throwsA(isA<ApiException>()));
+      expect(reopened.lastDataSync.value, isNull);
+      reopened.setAuthToken('alice');
+      await reopened.clearAuthSession();
+      reopened.setAuthToken('alice');
+      await expectLater(reopened.get('/auth/me'), throwsA(isA<ApiException>()));
+      expect(reopened.lastDataSync.value, isNull);
+      connected = true;
+      await reopened.get('/statistics/');
+      expect(reopened.isOffline.value, isFalse);
+      expect(reopened.lastDataSync.value, isNotNull);
+    },
+  );
   test('successful HTTP response is decoded into a module model', () async {
     late Uri requestedUri;
     final client = ApiClient(
@@ -125,10 +147,7 @@ void main() {
     expect(captured.method, 'POST');
     expect(captured.url.path, '/profile/avatar');
     expect(captured.headers['Authorization'], 'Bearer secret-token');
-    expect(
-      captured.headers['content-type'],
-      startsWith('multipart/form-data'),
-    );
+    expect(captured.headers['content-type'], startsWith('multipart/form-data'));
     expect(
       utf8.decode(captured.bodyBytes, allowMalformed: true),
       contains('filename="photo.png"'),

@@ -193,7 +193,7 @@ Future<void> _addAssessment(
   await _tap(tester, find.byType(DropdownButtonFormField<ModuleModel>));
   await _tap(tester, find.textContaining(moduleCode).last);
   await tester.enterText(_field('Note (/ 20)'), score);
-  await tester.enterText(_field('Étude (minutes)'), minutes);
+  await tester.enterText(_field("Durée d'étude (minutes)"), minutes);
   FocusManager.instance.primaryFocus?.unfocus();
   await tester.pumpAndSettle();
 
@@ -336,7 +336,9 @@ void main() {
       await _waitFor(tester, find.text('Recommandations pédagogiques'));
       await _waitFor(
         tester,
-        find.text('Conseils issus de règles pédagogiques'),
+        find.text(
+          'Résultat illustratif · Conseil fondé sur des règles pédagogiques',
+        ),
       );
       await _capture(tester, '03-recommandations');
 

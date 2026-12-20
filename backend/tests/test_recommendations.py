@@ -125,21 +125,33 @@ def test_average_below_ten_gets_high_priority(client: TestClient) -> None:
     assert recommendation["average"] == 9
 
 
-def test_average_between_ten_and_twelve_gets_medium_priority(
-    client: TestClient,
+@pytest.mark.parametrize(
+    "score,priority",
+    [(0, "HIGH"), (9.99, "HIGH"), (10, "HIGH"), (11, "HIGH"),
+     (11.99, "HIGH"), (12, "INFO"), (12.01, "INFO"), (20, "INFO")],
+)
+def test_priority_at_pass_mark(
+    client: TestClient, score: float, priority: str,
 ) -> None:
     module_id = _create_module(client, name="Module moyen", code="REC-MED")
     _create_assessment(
         client,
         module_id=module_id,
-        score=11,
+        score=score,
         assessment_date="2026-01-01",
     )
 
     recommendation = client.get("/recommendations/").json()["recommendations"][0]
 
-    assert recommendation["priority"] == "MEDIUM"
-    assert recommendation["average"] == 11
+    assert recommendation["priority"] == priority
+    assert recommendation["average"] == score
+    assert ("BELOW_TWELVE" in recommendation["reason_codes"]) == (score < 12)
+    assert ("12/20" in " ".join(recommendation["reasons"])) == (score < 12)
+    assert client.get("/modules/").json()[0]["average"] == score
+    for route in ("/dashboard/", "/statistics/"):
+        data = client.get(route).json()
+        assert data["overall_average"] == score
+        assert data["modules"][0]["average"] == score
 
 
 @pytest.mark.parametrize(
@@ -147,6 +159,8 @@ def test_average_between_ten_and_twelve_gets_medium_priority(
     [
         ([13, 12], "MEDIUM"),
         ([15, 12], "HIGH"),
+        ([20, 19], "MEDIUM"),
+        ([20, 17], "HIGH"),
     ],
 )
 def test_negative_trend_gets_priority_based_on_decline(
@@ -241,9 +255,10 @@ def test_summary_counts_priorities_and_recommendations_are_sorted(
     _create_assessment(
         client,
         module_id=medium_module,
-        score=11,
+        score=13,
         assessment_date="2026-01-01",
     )
+    _create_assessment(client, module_id=medium_module, score=12, assessment_date="2026-01-02")
     _create_assessment(
         client,
         module_id=high_module,
@@ -329,7 +344,7 @@ def test_recommendation_period_is_inclusive_and_validated(client: TestClient) ->
         item, = response.json()["recommendations"]
         assert item["average"] == 9
         assert item["trend"] == 2
-        assert item["reason_codes"] == ["BELOW_TEN"]
+        assert item["reason_codes"] == ["BELOW_TWELVE"]
         assert client.get(path, params={
             "start_date": "2026-12-07", "end_date": "2026-12-01"
         }).status_code == 422

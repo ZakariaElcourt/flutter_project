@@ -105,14 +105,14 @@ void main() {
           if (request.url.path == '/auth/login') {
             final body = jsonDecode(request.body) as Map<String, dynamic>;
             final email = body['email'] as String;
-            currentTheme = email == 'synthetic-fixture-1@example.com' ? 'dark' : 'light';
+            currentTheme = email == 'a@gmail.com' ? 'dark' : 'light';
             return http.Response(
               jsonEncode({
                 'access_token': 'tok-$email',
                 'token_type': 'bearer',
                 'expires_in': 1800,
                 'user': {
-                  'id': email == 'synthetic-fixture-1@example.com' ? 1 : 2,
+                  'id': email == 'a@gmail.com' ? 1 : 2,
                   'email': email,
                   'is_active': true,
                   'created_at': '2026-01-01T00:00:00',
@@ -185,7 +185,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await authController.login(
-        email: 'synthetic-fixture-1@example.com',
+        email: 'a@gmail.com',
         password: 'password1234',
       );
       await tester.pumpAndSettle();
@@ -201,7 +201,7 @@ void main() {
       expect(prefsController.themeMode, ThemeMode.system);
 
       await authController.login(
-        email: 'synthetic-fixture-3@example.com',
+        email: 'b@gmail.com',
         password: 'password1234',
       );
       await tester.pumpAndSettle();

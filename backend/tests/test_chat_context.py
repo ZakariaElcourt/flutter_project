@@ -35,6 +35,25 @@ def thread(clients, monkeypatch):
     return ask, upload, calls, path, other
 
 
+def test_student_advice_tracks_pass_mark(clients, thread):
+    owner, _ = clients
+    ask, _, calls, _, _ = thread
+    module = owner.post("/modules/", json={"name": "Dart", "code": "DA", "coefficient": 1})
+    assert module.status_code == 201
+    for day in (1, 2):
+        grade = owner.post("/assessments/", json={
+            "module_id": module.json()["id"], "title": "Quiz",
+            "score": 11.99, "assessment_date": f"2026-05-0{day}",
+        })
+        assert grade.status_code == 201
+    answer = ask("Mes recommandations", mode="student")
+    assert "Renforcer les acquis" in answer["content"]
+    url = f"/assessments/{grade.json()['id']}"
+    assert owner.put(url, json={"score": 12.01}).status_code == 200
+    assert "Renforcer les acquis" not in ask("Mes recommandations", mode="student")["content"]
+    assert calls == []
+
+
 def test_auto_changes_context(thread, monkeypatch):
     ask, upload, calls, path, other = thread
     assert ask("Bonjour")["mode"] == "general"

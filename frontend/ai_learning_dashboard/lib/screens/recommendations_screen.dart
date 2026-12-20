@@ -55,8 +55,8 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
     super.dispose();
   }
 
-  void _openModuleDetails(RecommendationModel recommendation) {
-    Navigator.of(context).push(
+  Future<void> _openModuleDetails(RecommendationModel recommendation) async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => ModuleDetailsScreen(
           moduleId: recommendation.id.toString(),
@@ -64,6 +64,7 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
         ),
       ),
     );
+    if (mounted) await _controller.load();
   }
 
   @override
@@ -193,7 +194,13 @@ class _RecommendationsContent extends StatelessWidget {
               _RecommendationsSummaryCard(summary: summary),
               const SizedBox(height: 20),
               if (snapshot.isEmpty)
-                const _EmptyRecommendationsState()
+                _EmptyRecommendationsState(
+                  hasModules: selectedModuleId != null || modules.isNotEmpty
+                      ? true
+                      : modulesErrorMessage == null
+                      ? false
+                      : null,
+                )
               else
                 for (final recommendation in snapshot.recommendations)
                   Padding(
@@ -478,7 +485,7 @@ class _PriorityCount extends StatelessWidget {
       switch (code) {
         'NO_GRADES' => l10n.recommendationReasonNoGrades,
         'ONE_GRADE' => l10n.recommendationReasonOneGrade,
-        'BELOW_TEN' => l10n.recommendationReasonBelowTen(score),
+        'BELOW_TEN' ||
         'BELOW_TWELVE' => l10n.recommendationReasonBelowTwelve(score),
         'DECLINE' => l10n.recommendationReasonDecline(decline),
         'PROGRESS' => l10n.recommendationReasonProgress(score),
@@ -890,7 +897,9 @@ String _categoryLabel(BuildContext context, RecommendationCategory category) {
 }
 
 class _EmptyRecommendationsState extends StatelessWidget {
-  const _EmptyRecommendationsState();
+  const _EmptyRecommendationsState({required this.hasModules});
+
+  final bool? hasModules;
 
   @override
   Widget build(BuildContext context) {
@@ -919,7 +928,11 @@ class _EmptyRecommendationsState extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            context.l10n.recommendationsEmptySelectionTitle,
+            switch (hasModules) {
+              true => context.l10n.noPriorityTitle,
+              false => context.l10n.modulesEmptyTitle,
+              null => context.l10n.recommendationsEmptySelectionTitle,
+            },
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               color: context.semanticColors.navy,
@@ -928,7 +941,11 @@ class _EmptyRecommendationsState extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            context.l10n.recommendationsEmptySelectionBody,
+            switch (hasModules) {
+              true => context.l10n.noPriorityBody,
+              false => context.l10n.modulesEmptySubtitle,
+              null => context.l10n.recommendationsEmptySelectionBody,
+            },
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: context.semanticColors.textMuted,

@@ -548,7 +548,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assessmentScoreRange => 'Between 0 and 20';
 
   @override
-  String get assessmentStudyMinutesLabel => 'Study (minutes)';
+  String get assessmentStudyMinutesLabel => 'Study duration (minutes)';
 
   @override
   String get assessmentNonNegativeInteger => 'Non-negative whole number';
@@ -1114,11 +1114,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiLoadErrorTitle => 'Unable to load AI results';
 
   @override
-  String get recommendationsRulesBadge => 'Advice based on educational rules';
+  String get recommendationsRulesBadge =>
+      'Illustrative result · Advice based on educational rules';
 
   @override
   String get recommendationsExplanation =>
-      'Priorities, reasons, and actions come from simple pedagogical rules (average below 10/20, downward trend). They are not a diagnosis of the student\'s abilities.';
+      'Priorities, reasons, and actions come from simple pedagogical rules (average below 12/20, downward trend). They are not a diagnosis of the student\'s abilities.';
 
   @override
   String recommendationsCount(int count) {
@@ -1270,11 +1271,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'There is only one assessment in this period.';
 
   @override
-  String recommendationReasonBelowTen(String score) {
-    return 'The average of $score/20 is below 10/20.';
-  }
-
-  @override
   String recommendationReasonBelowTwelve(String score) {
     return 'The average of $score/20 is below 12/20.';
   }
@@ -1362,7 +1358,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statisticsSelectSeries => 'Select a module to show its grades.';
 
   @override
-  String get offlineSnapshot => 'Offline · last viewed data';
+  String get offlineSnapshot =>
+      'Offline · Read only. The server is required to save changes.';
+
+  @override
+  String get offlineLastSync => 'Last partial refresh';
+
+  @override
+  String get offlineUnknownSync => 'Last sync time unknown';
+
+  @override
+  String get offlineLogin =>
+      'Unable to sign in. The server must be reachable to verify your credentials. Try again when connected.';
+
+  @override
+  String get weakModuleReason => 'Needs review · Average below 12/20';
+
+  @override
+  String get noPriorityTitle => 'No priority advice';
+
+  @override
+  String get noPriorityBody =>
+      'Grades in this selection are stable or improving. No review threshold was reached.';
 
   @override
   String get remindersTitle => 'Study reminders';

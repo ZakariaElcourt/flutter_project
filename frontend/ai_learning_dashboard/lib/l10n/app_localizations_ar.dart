@@ -541,7 +541,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assessmentScoreRange => 'بين 0 و20';
 
   @override
-  String get assessmentStudyMinutesLabel => 'الدراسة (دقائق)';
+  String get assessmentStudyMinutesLabel => 'مدة الدراسة (بالدقائق)';
 
   @override
   String get assessmentNonNegativeInteger => 'عدد صحيح موجب أو صفر';
@@ -1096,11 +1096,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get aiLoadErrorTitle => 'تعذر تحميل نتائج الذكاء الاصطناعي';
 
   @override
-  String get recommendationsRulesBadge => 'نصائح تستند إلى قواعد تربوية';
+  String get recommendationsRulesBadge =>
+      'نتيجة توضيحية · نصيحة تستند إلى قواعد تربوية';
 
   @override
   String get recommendationsExplanation =>
-      'تستند الأولويات والأسباب والإجراءات إلى قواعد بيداغوجية بسيطة (معدل أقل من 10/20، اتجاه نازل). وهي لا تشكل تشخيصًا لقدرات الطالب.';
+      'تستند الأولويات والأسباب والإجراءات إلى قواعد بيداغوجية بسيطة (معدل أقل من 12/20، اتجاه نازل). وهي لا تشكل تشخيصًا لقدرات الطالب.';
 
   @override
   String recommendationsCount(int count) {
@@ -1248,11 +1249,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'يوجد تقييم واحد فقط في هذه الفترة.';
 
   @override
-  String recommendationReasonBelowTen(String score) {
-    return 'المتوسط $score من 20 أقل من 10 من 20.';
-  }
-
-  @override
   String recommendationReasonBelowTwelve(String score) {
     return 'المتوسط $score من 20 أقل من 12 من 20.';
   }
@@ -1340,7 +1336,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statisticsSelectSeries => 'حدد وحدة لعرض درجاتها.';
 
   @override
-  String get offlineSnapshot => 'دون اتصال · آخر بيانات تمت مشاهدتها';
+  String get offlineSnapshot =>
+      'دون اتصال · للقراءة فقط. يتطلب حفظ التغييرات الاتصال بالخادم.';
+
+  @override
+  String get offlineLastSync => 'آخر تحديث جزئي';
+
+  @override
+  String get offlineUnknownSync => 'وقت آخر مزامنة غير معروف';
+
+  @override
+  String get offlineLogin =>
+      'تعذّر تسجيل الدخول. يجب الاتصال بالخادم للتحقق من بياناتك. أعد المحاولة عند استعادة الاتصال.';
+
+  @override
+  String get weakModuleReason => 'تحتاج إلى مراجعة · المعدل أقل من 12/20';
+
+  @override
+  String get noPriorityTitle => 'لا توجد توصية ذات أولوية';
+
+  @override
+  String get noPriorityBody =>
+      'النتائج المحددة مستقرة أو في تحسّن. لم تتحقق شروط التوصية بالمراجعة.';
 
   @override
   String get remindersTitle => 'تذكيرات المراجعة';

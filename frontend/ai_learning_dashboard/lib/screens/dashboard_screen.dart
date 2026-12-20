@@ -927,13 +927,13 @@ class _AssessmentTile extends StatelessWidget {
 
   Color _scoreColor(BuildContext context, double score) {
     if (score >= 14) return context.semanticColors.success;
-    if (score >= 10) return context.semanticColors.blue;
+    if (score >= 12) return context.semanticColors.blue;
     return context.semanticColors.danger;
   }
 
   Color _scoreSoftColor(BuildContext context, double score) {
     if (score >= 14) return context.semanticColors.successSoft;
-    if (score >= 10) return context.semanticColors.infoSoft;
+    if (score >= 12) return context.semanticColors.infoSoft;
     return context.semanticColors.dangerSoft;
   }
 }

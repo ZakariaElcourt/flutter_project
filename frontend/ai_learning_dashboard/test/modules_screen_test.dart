@@ -2,6 +2,8 @@ import 'package:ai_learning_dashboard/l10n/app_localizations.dart';
 
 import 'dart:convert';
 
+import 'package:ai_learning_dashboard/models/api/statistics_model.dart';
+import 'package:ai_learning_dashboard/widgets/module_card.dart';
 import 'package:ai_learning_dashboard/controllers/modules_controller.dart';
 import 'package:ai_learning_dashboard/core/network/api_client.dart';
 import 'package:ai_learning_dashboard/screens/modules_screen.dart';
@@ -16,18 +18,57 @@ import 'support/modules_test_fixtures.dart';
 import 'support/module_details_test_fixtures.dart';
 
 void main() {
-  testWidgets('returning from full details refreshes the module list', (tester) async {
+  testWidgets('dashboard warns only below twelve, including zero', (
+    tester,
+  ) async {
+    for (final average in <double?>[null, 0, 9.99, 10, 11.99, 12, 12.01, 20]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('fr'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: ModuleCard.statistics(
+              module: ModuleStatisticsModel(
+                id: 1,
+                name: 'Dart',
+                code: 'DA',
+                coefficient: 1,
+                assessmentCount: average == null ? 0 : 1,
+                studySessionCount: 0,
+                totalStudyDuration: 0,
+                average: average,
+              ),
+            ),
+          ),
+        ),
+      );
+      if (average == 11.99) expect(find.text('11,99 / 20'), findsOneWidget);
+      if (average == 12.01) expect(find.text('12,01 / 20'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Dart.*À retravailler')),
+        average != null && average < 12 ? findsOneWidget : findsNothing,
+      );
+    }
+  });
+
+  testWidgets('returning from full details refreshes the module list', (
+    tester,
+  ) async {
     final repository = MemoryModulesRepository(modules: [testModule()]);
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('fr'),
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      theme: AppTheme.lightTheme,
-      home: ModulesScreen(
-        repository: repository,
-        moduleDetailsRepository: MemoryModuleDetailsRepository(),
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('fr'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: AppTheme.lightTheme,
+        home: ModulesScreen(
+          repository: repository,
+          moduleDetailsRepository: MemoryModuleDetailsRepository(),
+        ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.visibility_outlined));
     await tester.pumpAndSettle();
@@ -60,6 +101,10 @@ void main() {
     );
     await tester.pumpWidget(_app(repository));
     await tester.pumpAndSettle();
+    expect(
+      find.text('À retravailler · Moyenne inférieure à 12/20'),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('module-sort')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Meilleure moyenne'));

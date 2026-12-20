@@ -85,7 +85,7 @@ class _DashboardStatisticsModuleCardBody extends StatelessWidget {
         ? colors.textMuted
         : average >= 14
         ? colors.success
-        : average >= 10
+        : average >= 12
         ? colors.blue
         : colors.danger;
     final assessmentLabel = context.l10n.modulesAssessmentCount(
@@ -200,6 +200,8 @@ class _DashboardStatisticsModuleCardBody extends StatelessWidget {
               valueColor: AlwaysStoppedAnimation<Color>(scoreColor),
             ),
           ),
+          if (average != null && average < 12)
+            _WeakModuleNotice(name: module.name),
           if (module.evolution != null) ...[
             const SizedBox(height: 10),
             Text(
@@ -212,6 +214,28 @@ class _DashboardStatisticsModuleCardBody extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _WeakModuleNotice extends StatelessWidget {
+  const _WeakModuleNotice({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final reason = context.l10n.weakModuleReason;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        reason,
+        semanticsLabel: '$name. $reason',
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: context.semanticColors.navy,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -423,7 +447,7 @@ class _AcademicModuleCardBody extends StatelessWidget {
     final progress = average == null ? null : (average / 20.0).clamp(0.0, 1.0);
     final scoreColor = average == null ? null : _scoreColor(context, average);
 
-    final attention = average != null && average < 10;
+    final attention = average != null && average < 12;
     final tone = scoreColor ?? context.semanticColors.blue;
     return Container(
       decoration: Studio.panel(context, accent: attention ? tone : null),
@@ -612,6 +636,7 @@ class _AcademicModuleCardBody extends StatelessWidget {
                   valueColor: AlwaysStoppedAnimation<Color>(scoreColor!),
                 ),
               ),
+              if (attention) _WeakModuleNotice(name: module.name),
             ],
             const SizedBox(height: 8),
             Align(
@@ -644,7 +669,7 @@ class _AcademicModuleCardBody extends StatelessWidget {
 
   Color _scoreColor(BuildContext context, double average) {
     if (average >= 14) return context.semanticColors.success;
-    if (average >= 10) return context.semanticColors.blue;
+    if (average >= 12) return context.semanticColors.blue;
     return context.semanticColors.danger;
   }
 }

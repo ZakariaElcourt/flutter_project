@@ -47,18 +47,12 @@ def _recommendation_for_module(
             "ne peut pas encore être calculée."
         )
         priorities.append("INFO")
-    elif average < 10:
-        reason_codes.append("BELOW_TEN")
-        reasons.append(
-            f"La moyenne actuelle est de {average:.2f}/20, sous le seuil de 10/20."
-        )
-        priorities.append("HIGH")
     elif average < 12:
         reason_codes.append("BELOW_TWELVE")
         reasons.append(
-            f"La moyenne actuelle est de {average:.2f}/20, entre 10/20 et 12/20."
+            f"La moyenne actuelle est de {average:.2f}/20, sous le seuil de 12/20."
         )
-        priorities.append("MEDIUM")
+        priorities.append("HIGH")
 
     if trend is not None and trend < 0:
         reason_codes.append("DECLINE")

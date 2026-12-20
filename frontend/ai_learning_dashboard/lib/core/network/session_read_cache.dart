@@ -19,26 +19,48 @@ class SessionReadCache {
     return jsonDecode(raw) as Map<String, dynamic>;
   }
 
-  Future<Object?> get(Uri base, String token, Uri uri) async {
+  static const _syncKey = '_lastDataSync';
+
+  Future<({Object? data, DateTime? syncedAt})> get(
+    Uri base,
+    String token,
+    Uri uri,
+  ) async {
     await _pending;
     try {
-      return (await _read(_key(base, token)))[uri.toString()];
+      final entries = await _read(_key(base, token));
+      return (
+        data: entries[uri.toString()],
+        syncedAt: DateTime.tryParse(entries[_syncKey]?.toString() ?? '')
+            ?.toLocal(),
+      );
     } catch (_) {
-      return null;
+      return (data: null, syncedAt: null);
     }
   }
 
-  Future<void> put(Uri base, String token, Uri uri, Object value) {
+  Future<void> put(
+    Uri base,
+    String token,
+    Uri uri,
+    Object value, {
+    DateTime? syncedAt,
+  }) {
     final key = _key(base, token);
     return _enqueue(() async {
       final entries = await _read(key);
       entries.remove(uri.toString());
       entries[uri.toString()] = value;
+      if (syncedAt != null) {
+        entries[_syncKey] = syncedAt.toUtc().toIso8601String();
+      }
       var snapshot = jsonEncode(entries);
-      while (entries.length > 20 || snapshot.length > 200000) {
+      final limit = entries.containsKey(_syncKey) ? 21 : 20;
+      while (entries.length > limit || snapshot.length > 200000) {
         final oldest = entries.keys.firstWhere(
-          (entry) => !Uri.parse(entry).path.endsWith('/auth/me'),
-          orElse: () => entries.keys.first,
+          (entry) =>
+              entry != _syncKey && !Uri.parse(entry).path.endsWith('/auth/me'),
+          orElse: () => entries.keys.firstWhere((entry) => entry != _syncKey),
         );
         entries.remove(oldest);
         snapshot = jsonEncode(entries);

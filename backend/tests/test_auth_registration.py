@@ -42,15 +42,15 @@ def db(tmp_path: Path):
 def test_registration_schema_rejects_invalid_email_and_short_password() -> None:
     with pytest.raises(ValidationError):
         RegistrationRequest(
-            full_name="Étudiant Exemple",
+            full_name="Zakaria",
             email="not-an-email",
             password="password1234",
         )
 
     with pytest.raises(ValidationError):
         RegistrationRequest(
-            full_name="Étudiant Exemple",
-            email="short-password@example.com",
+            full_name="Zakaria",
+            email="zak@gmail.com",
             password="short",
         )
 
@@ -69,13 +69,13 @@ def test_register_user_creates_isolated_profile_and_preserves_legacy(
     user_a = register_user(
         db,
         full_name="Compte A",
-        email="synthetic-fixture-1@example.com",
+        email="a@gmail.com",
         password="password123456",
     )
     user_b = register_user(
         db,
         full_name="Compte B",
-        email="synthetic-fixture-3@example.com",
+        email="b@gmail.com",
         password="password123456",
     )
 
@@ -84,12 +84,12 @@ def test_register_user_creates_isolated_profile_and_preserves_legacy(
 
     assert profile_a is not None
     assert profile_a.full_name == "Compte A"
-    assert profile_a.email == "synthetic-fixture-1@example.com"
+    assert profile_a.email == "a@gmail.com"
     assert profile_a.user_id == user_a.id
 
     assert profile_b is not None
     assert profile_b.full_name == "Compte B"
-    assert profile_b.email == "synthetic-fixture-3@example.com"
+    assert profile_b.email == "b@gmail.com"
     assert profile_b.user_id == user_b.id
     assert profile_a.id != profile_b.id
 

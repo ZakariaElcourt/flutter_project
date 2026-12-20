@@ -498,10 +498,8 @@ def _classification_context(row: dict[str, Any]) -> list[str]:
     average = float(row["average_score"])
     trend = float(row["trend"]) if pd.notna(row["trend"]) else None
     context: list[str] = []
-    if average < 10:
-        context.append(f"Moyenne faible: {average:.2f}/20 (< 10/20).")
-    elif average < 12:
-        context.append(f"Moyenne à renforcer: {average:.2f}/20 (< 12/20).")
+    if average < 12:
+        context.append(f"Moyenne faible: {average:.2f}/20 (< 12/20).")
     else:
         context.append(f"Moyenne actuelle: {average:.2f}/20.")
 
@@ -829,7 +827,7 @@ _STUDY_LABELS = {
 
 
 def _cluster_performance(average: float, trend: float) -> ClusterPerformance:
-    if average < 10 or trend <= -3:
+    if average < 12 or trend <= -3:
         return "needs_review"
     if average >= 14 and trend >= 0:
         return "solid"

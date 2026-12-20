@@ -181,6 +181,13 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
                 icon: Icons.lightbulb_outline_rounded,
                 tone: c.blue,
                 child: _Advice(
+                  emptyMessage: noModules
+                      ? l10n.modulesEmptyTitle
+                      : noGrades
+                      ? l10n.studentInsightsNoGrades
+                      : hasCatalog
+                      ? l10n.noPriorityTitle
+                      : l10n.studentInsightsNoAdvice,
                   recommendations: controller.recommendations,
                   failed: controller.recommendationsFailed,
                   retry: controller.load,
@@ -519,7 +526,7 @@ class _GroupTile extends StatelessWidget {
     final l10n = context.l10n;
     final performance =
         profile.performance ??
-        (profile.averageScore < 10
+        (profile.averageScore < 12
             ? 'needs_review'
             : profile.averageScore >= 14
             ? 'solid'
@@ -577,12 +584,14 @@ class _GroupTile extends StatelessWidget {
 
 class _Advice extends StatelessWidget {
   const _Advice({
+    required this.emptyMessage,
     required this.recommendations,
     required this.failed,
     required this.retry,
     this.onMore,
   });
 
+  final String emptyMessage;
   final List<RecommendationModel> recommendations;
   final bool failed;
   final Future<void> Function() retry;
@@ -592,12 +601,13 @@ class _Advice extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     if (failed) return _Notice(l10n.studentInsightsAdviceError, retry: retry);
-    if (recommendations.isEmpty) return _Notice(l10n.studentInsightsNoAdvice);
+    if (recommendations.isEmpty) return _Notice(emptyMessage);
     final sorted = [...recommendations]
       ..sort((a, b) => a.priority.index.compareTo(b.priority.index));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _BodyText(l10n.recommendationsRulesBadge),
         for (final item in sorted.take(3))
           _ResultTile(
             title: item.moduleName,

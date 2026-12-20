@@ -68,6 +68,8 @@ void main() {
       return http.Response(
         jsonEncode({
           ..._assessmentJson(),
+          if (requestBody.containsKey('study_duration'))
+            'study_duration': requestBody['study_duration'],
           if (requestBody['title'] != null) 'title': requestBody['title'],
           if (requestBody['score'] != null) 'score': requestBody['score'],
           if (requestBody['assessment_date'] != null)
@@ -79,6 +81,7 @@ void main() {
     addTearDown(client.close);
     final repository = FastApiModuleDetailsRepository(client: client);
     final input = ModuleAssessmentInput(
+      studyDuration: 25,
       title: 'Examen final',
       score: 18.5,
       date: DateTime(2026, 12, 8),
@@ -86,10 +89,22 @@ void main() {
 
     final created = await repository.createAssessment('7', input);
     final fetched = await repository.fetchAssessment('15');
-    final updated = await repository.updateAssessment('7', '15', input);
+    final updated = await repository.updateAssessment(
+      '7',
+      '15',
+      ModuleAssessmentInput(
+        title: input.title,
+        score: input.score,
+        date: input.date,
+        studyDuration: 40,
+      ),
+    );
     await repository.deleteAssessment('7', '15');
 
     expect(created.id, '15');
+    expect(created.studyDuration, 25);
+    expect(fetched.studyDuration, 120);
+    expect(updated.studyDuration, 40);
     expect(fetched.title, 'Évaluation existante');
     expect(updated.title, 'Examen final');
     expect(requests.map((request) => '${request.method} ${request.url.path}'), [
@@ -101,18 +116,26 @@ void main() {
       'DELETE /assessments/15',
     ]);
     expect(jsonDecode(requests[0].body), {
+      'study_duration': 25,
       'title': 'Examen final',
       'score': 18.5,
       'assessment_date': '2026-12-08',
       'module_id': 7,
     });
     expect(jsonDecode(requests[3].body), {
+      'study_duration': 40,
       'title': 'Examen final',
       'score': 18.5,
       'assessment_date': '2026-12-08',
     });
-    expect(requests[0].body, isNot(contains('study_duration')));
-    expect(requests[3].body, isNot(contains('study_duration')));
+    ModuleAssessmentInput edit(int? minutes) => ModuleAssessmentInput(
+      title: input.title,
+      score: 15,
+      date: input.date,
+      studyDuration: minutes,
+    );
+    expect(edit(null).toJson(), isNot(contains('study_duration')));
+    expect(edit(0).toJson()['study_duration'], 0);
   });
 
   test('Does not allow editing an assessment from another module', () async {

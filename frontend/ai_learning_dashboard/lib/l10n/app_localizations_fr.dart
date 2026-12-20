@@ -557,7 +557,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get assessmentScoreRange => 'Entre 0 et 20';
 
   @override
-  String get assessmentStudyMinutesLabel => 'Étude (minutes)';
+  String get assessmentStudyMinutesLabel => 'Durée d\'étude (minutes)';
 
   @override
   String get assessmentNonNegativeInteger => 'Entier positif ou nul';
@@ -1137,11 +1137,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get recommendationsRulesBadge =>
-      'Conseils issus de règles pédagogiques';
+      'Résultat illustratif · Conseil fondé sur des règles pédagogiques';
 
   @override
   String get recommendationsExplanation =>
-      'Les priorités, motifs et actions proviennent de règles pédagogiques simples (moyenne sous 10/20, tendance en baisse). Ils ne constituent pas un diagnostic des capacités de l\'étudiant.';
+      'Les priorités, motifs et actions proviennent de règles pédagogiques simples (moyenne sous 12/20, tendance en baisse). Ils ne constituent pas un diagnostic des capacités de l\'étudiant.';
 
   @override
   String recommendationsCount(int count) {
@@ -1287,11 +1287,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Une seule évaluation dans la période.';
 
   @override
-  String recommendationReasonBelowTen(String score) {
-    return 'La moyenne de $score/20 est inférieure à 10/20.';
-  }
-
-  @override
   String recommendationReasonBelowTwelve(String score) {
     return 'La moyenne de $score/20 est inférieure à 12/20.';
   }
@@ -1381,7 +1376,28 @@ class AppLocalizationsFr extends AppLocalizations {
       'Sélectionnez un module pour afficher ses notes.';
 
   @override
-  String get offlineSnapshot => 'Hors connexion · dernières données consultées';
+  String get offlineSnapshot =>
+      'Hors connexion · Lecture seule. Le serveur est nécessaire pour enregistrer les modifications.';
+
+  @override
+  String get offlineLastSync => 'Dernière actualisation partielle';
+
+  @override
+  String get offlineUnknownSync => 'Date de synchronisation inconnue';
+
+  @override
+  String get offlineLogin =>
+      'Impossible de se connecter. Le serveur doit être accessible pour vérifier vos identifiants. Réessayez lorsque la connexion est rétablie.';
+
+  @override
+  String get weakModuleReason => 'À retravailler · Moyenne inférieure à 12/20';
+
+  @override
+  String get noPriorityTitle => 'Aucun conseil prioritaire';
+
+  @override
+  String get noPriorityBody =>
+      'Les notes de cette sélection sont stables ou en hausse. Aucun seuil de révision n’est atteint.';
 
   @override
   String get remindersTitle => 'Rappels de révision';

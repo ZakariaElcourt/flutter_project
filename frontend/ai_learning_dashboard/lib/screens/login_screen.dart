@@ -56,8 +56,12 @@ class _LoginScreenState extends State<LoginScreen> {
       listenable: widget.authController,
       builder: (context, _) {
         final pending = widget.authController.isSubmitting;
-        final error = widget.authController.errorMessage;
         final l10n = context.l10n;
+        final error =
+            widget.authController.loginOffline &&
+                widget.authController.errorMessage != null
+            ? l10n.offlineLogin
+            : widget.authController.errorMessage;
         return StudyAuthFrame(
           title: l10n.authLoginTitle,
           subtitle: l10n.authLoginSubtitle,

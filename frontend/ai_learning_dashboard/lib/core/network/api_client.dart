@@ -45,6 +45,7 @@ class ApiClient {
 
   final SessionReadCache? _readCache;
   final ValueNotifier<bool> isOffline = ValueNotifier(false);
+  final lastDataSync = ValueNotifier<DateTime?>(null);
   final http.Client _client;
   final Duration _timeout;
   final Uri _baseUri;
@@ -58,7 +59,10 @@ class ApiClient {
     final nextToken = (normalized == null || normalized.isEmpty)
         ? null
         : normalized;
-    if (_authToken != nextToken) isOffline.value = false;
+    if (_authToken != nextToken) {
+      isOffline.value = false;
+      lastDataSync.value = null;
+    }
     _authToken = nextToken;
   }
 
@@ -110,7 +114,9 @@ class ApiClient {
         () => _client.get(uri, headers: _buildHeaders()),
       );
       if (cacheable && token == _authToken && result != null) {
-        await _readCache?.put(_baseUri, token, uri, result);
+        final syncedAt = path == '/auth/me' ? null : DateTime.now();
+        if (syncedAt != null) lastDataSync.value = syncedAt;
+        await _readCache?.put(_baseUri, token, uri, result, syncedAt: syncedAt);
       }
       return result;
     } on ApiException catch (error) {
@@ -119,7 +125,10 @@ class ApiClient {
           (error.type == ApiErrorType.connection ||
               error.type == ApiErrorType.timeout)) {
         final cached = await _readCache?.get(_baseUri, token, uri);
-        if (cached != null && token == _authToken) return cached;
+        if (cached != null && token == _authToken) {
+          lastDataSync.value ??= cached.syncedAt;
+          if (cached.data != null) return cached.data;
+        }
       }
       rethrow;
     }
@@ -326,6 +335,7 @@ class ApiClient {
   void close() {
     _client.close();
     isOffline.dispose();
+    lastDataSync.dispose();
   }
 }
 

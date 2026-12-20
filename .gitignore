@@ -37,24 +37,8 @@ private_exports/
 /demonstration/captures/
 /demonstration/*.mp4
 
-# Exclusions spécifiques au rendu GitHub
-/INVENTAIRE_SAUVEGARDE.txt
-/FINAL_STABILIZATION_REPORT.md
-/GITHUB_PUBLICATION_REPORT.md
-venv/
-.venv/
+# Local test runs and presentation tooling
+/backend/.audit-*/
+/presentation_enhanced/deps/
 __pycache__/
-.pytest_cache/
-.dart_tool/
-.gradle/
-build/
-datasets/
-dataset/
-saved_models/
-*.apk
-*.aab
-*.ipa
-local.properties
-Generated.xcconfig
-flutter_export_environment.sh
-*.log
+*.pyc

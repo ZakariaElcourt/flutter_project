@@ -44,6 +44,7 @@ class ModuleAssessment {
     required this.title,
     required this.score,
     required this.date,
+    this.studyDuration = 0,
     this.notes,
   });
 
@@ -51,6 +52,7 @@ class ModuleAssessment {
   final String title;
   final double score;
   final DateTime date;
+  final int studyDuration;
   final String? notes;
 }
 
@@ -94,18 +96,22 @@ class ModuleAssessmentInput {
     required this.title,
     required this.score,
     required this.date,
+    this.studyDuration,
     this.notes,
   });
 
   final String title;
   final double score;
   final DateTime date;
+  // Omit an unchanged duration on partial updates.
+  final int? studyDuration;
   final String? notes;
 
   Map<String, Object?> toJson() => {
     'title': title,
     'score': score,
     'assessment_date': date.toIso8601String().split('T').first,
+    if (studyDuration != null) 'study_duration': studyDuration,
     if (notes != null) 'notes': notes,
   };
 }

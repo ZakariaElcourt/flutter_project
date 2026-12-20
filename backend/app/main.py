@@ -30,7 +30,7 @@ from app.ml.prediction.ml_service import (
 )
 from app.services.calculation_service import CalculationDatabaseError
 from app.services.module_service import (
-    DuplicateModuleCodeError,
+    DuplicateModuleError,
     ModuleDatabaseError,
 )
 from app.services.recommendation_service import RecommendationModuleNotFoundError
@@ -244,10 +244,10 @@ async def study_session_database_error_handler(
     )
 
 
-@app.exception_handler(DuplicateModuleCodeError)
-async def duplicate_module_code_handler(
+@app.exception_handler(DuplicateModuleError)
+async def duplicate_module_handler(
     _: Request,
-    exc: DuplicateModuleCodeError,
+    exc: DuplicateModuleError,
 ) -> JSONResponse:
     """Convertit un conflit d'unicité en réponse HTTP 409."""
     return JSONResponse(

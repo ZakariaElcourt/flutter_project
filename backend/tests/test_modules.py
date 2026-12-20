@@ -114,6 +114,29 @@ def test_missing_module_returns_404_for_read_update_and_delete(
     assert client.delete("/modules/999").status_code == 404
 
 
+@pytest.mark.parametrize("name,code", [
+    ("Réseaux mobiles", "RM2"),
+    ("  RÉSEAUX   mobiles ", "RM2"),
+    ("Autre module", "rm1"),
+])
+def test_duplicate_module_identity(client: TestClient, name: str, code: str) -> None:
+    original = _module_payload(name="Réseaux mobiles", code="RM1")
+    assert client.post("/modules/", json=original).status_code == 201
+    response = client.post("/modules/", json=_module_payload(name=name, code=code))
+    assert response.status_code == 409
+    assert len(client.get("/modules/").json()) == 1
+
+
+def test_duplicate_module_rename(client: TestClient) -> None:
+    first = client.post("/modules/", json=_module_payload()).json()
+    url = f"/modules/{first['id']}"
+    assert client.put(url, json={"name": "Algorithmes"}).status_code == 200
+    other = _module_payload(name="Analyse", code="AN1")
+    assert client.post("/modules/", json=other).status_code == 201
+    assert client.put(url, json={"name": "ANALYSE"}).status_code == 409
+    assert client.get(url).json()["name"] == "Algorithmes"
+
+
 def test_duplicate_module_code_returns_409(client: TestClient) -> None:
     first = client.post("/modules/", json=_module_payload())
     second = client.post(

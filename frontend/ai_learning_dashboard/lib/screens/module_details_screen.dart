@@ -949,6 +949,7 @@ class _AssessmentFormDialogState extends State<_AssessmentFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
   late final TextEditingController _scoreController;
+  late final TextEditingController _durationController;
   late DateTime _date;
 
   @override
@@ -961,6 +962,9 @@ class _AssessmentFormDialogState extends State<_AssessmentFormDialog> {
           ? ''
           : AcademicFormatters.formatScore(assessment.score),
     );
+    _durationController = TextEditingController(
+      text: (assessment?.studyDuration ?? 0).toString(),
+    );
     _date = assessment?.date ?? DateTime.now();
   }
 
@@ -968,6 +972,7 @@ class _AssessmentFormDialogState extends State<_AssessmentFormDialog> {
   void dispose() {
     _titleController.dispose();
     _scoreController.dispose();
+    _durationController.dispose();
     super.dispose();
   }
 
@@ -986,12 +991,16 @@ class _AssessmentFormDialogState extends State<_AssessmentFormDialog> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
+    final minutes = int.parse(_durationController.text.trim());
 
     Navigator.of(context).pop(
       ModuleAssessmentInput(
         title: _titleController.text.trim(),
         score: double.parse(_scoreController.text.trim().replaceAll(',', '.')),
         date: _date,
+        studyDuration: minutes == widget.assessment?.studyDuration
+            ? null
+            : minutes,
         notes: widget.assessment?.notes,
       ),
     );
@@ -1048,6 +1057,20 @@ class _AssessmentFormDialogState extends State<_AssessmentFormDialog> {
                     return context.l10n.assessmentScoreRangeFull;
                   }
                   return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _durationController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: context.l10n.assessmentStudyMinutesLabel,
+                ),
+                validator: (value) {
+                  final minutes = int.tryParse(value?.trim() ?? '');
+                  return minutes == null || minutes < 0
+                      ? context.l10n.assessmentNonNegativeInteger
+                      : null;
                 },
               ),
               const SizedBox(height: 12),

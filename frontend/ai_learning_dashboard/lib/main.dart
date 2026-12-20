@@ -192,7 +192,22 @@ class _AiLearningDashboardAppState extends State<AiLearningDashboardApp> {
                           horizontal: 12,
                           vertical: 6,
                         ),
-                        child: Text(context.l10n.offlineSnapshot),
+                        child: ValueListenableBuilder<DateTime?>(
+                          valueListenable: _authController.lastDataSync,
+                          builder: (context, date, _) {
+                            final local = MaterialLocalizations.of(context);
+                            final sync = date == null
+                                ? context.l10n.offlineUnknownSync
+                                : '${context.l10n.offlineLastSync} · ${local.formatCompactDate(date)} ${local.formatTimeOfDay(TimeOfDay.fromDateTime(date))}';
+                            return Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                '${context.l10n.offlineSnapshot}\n$sync',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),

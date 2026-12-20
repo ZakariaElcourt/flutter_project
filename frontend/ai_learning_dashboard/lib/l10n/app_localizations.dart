@@ -1093,7 +1093,7 @@ abstract class AppLocalizations {
   /// No description provided for @assessmentStudyMinutesLabel.
   ///
   /// In fr, this message translates to:
-  /// **'Étude (minutes)'**
+  /// **'Durée d\'étude (minutes)'**
   String get assessmentStudyMinutesLabel;
 
   /// No description provided for @assessmentNonNegativeInteger.
@@ -2077,13 +2077,13 @@ abstract class AppLocalizations {
   /// No description provided for @recommendationsRulesBadge.
   ///
   /// In fr, this message translates to:
-  /// **'Conseils issus de règles pédagogiques'**
+  /// **'Résultat illustratif · Conseil fondé sur des règles pédagogiques'**
   String get recommendationsRulesBadge;
 
   /// No description provided for @recommendationsExplanation.
   ///
   /// In fr, this message translates to:
-  /// **'Les priorités, motifs et actions proviennent de règles pédagogiques simples (moyenne sous 10/20, tendance en baisse). Ils ne constituent pas un diagnostic des capacités de l\'étudiant.'**
+  /// **'Les priorités, motifs et actions proviennent de règles pédagogiques simples (moyenne sous 12/20, tendance en baisse). Ils ne constituent pas un diagnostic des capacités de l\'étudiant.'**
   String get recommendationsExplanation;
 
   /// No description provided for @recommendationsCount.
@@ -2320,12 +2320,6 @@ abstract class AppLocalizations {
   /// **'Une seule évaluation dans la période.'**
   String get recommendationReasonOneGrade;
 
-  /// No description provided for @recommendationReasonBelowTen.
-  ///
-  /// In fr, this message translates to:
-  /// **'La moyenne de {score}/20 est inférieure à 10/20.'**
-  String recommendationReasonBelowTen(String score);
-
   /// No description provided for @recommendationReasonBelowTwelve.
   ///
   /// In fr, this message translates to:
@@ -2491,8 +2485,44 @@ abstract class AppLocalizations {
   /// No description provided for @offlineSnapshot.
   ///
   /// In fr, this message translates to:
-  /// **'Hors connexion · dernières données consultées'**
+  /// **'Hors connexion · Lecture seule. Le serveur est nécessaire pour enregistrer les modifications.'**
   String get offlineSnapshot;
+
+  /// No description provided for @offlineLastSync.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernière actualisation partielle'**
+  String get offlineLastSync;
+
+  /// No description provided for @offlineUnknownSync.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date de synchronisation inconnue'**
+  String get offlineUnknownSync;
+
+  /// No description provided for @offlineLogin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de se connecter. Le serveur doit être accessible pour vérifier vos identifiants. Réessayez lorsque la connexion est rétablie.'**
+  String get offlineLogin;
+
+  /// No description provided for @weakModuleReason.
+  ///
+  /// In fr, this message translates to:
+  /// **'À retravailler · Moyenne inférieure à 12/20'**
+  String get weakModuleReason;
+
+  /// No description provided for @noPriorityTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun conseil prioritaire'**
+  String get noPriorityTitle;
+
+  /// No description provided for @noPriorityBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les notes de cette sélection sont stables ou en hausse. Aucun seuil de révision n’est atteint.'**
+  String get noPriorityBody;
 
   /// No description provided for @remindersTitle.
   ///

@@ -1,0 +1,112 @@
+﻿/* === Identité et transitions === */
+.slide{transition:opacity .45s,visibility .45s,transform .65s cubic-bezier(.2,.7,.2,1)}
+.slide:not(.active){transform:scale(.975)}
+.slide:not(.active) *{animation:none!important}
+.page{padding:58px 102px;font-size:31px;line-height:1.35}
+.brand,em,.fine,.lib{font:24px dm-mono;letter-spacing:1px}
+.brand{display:flex;justify-content:space-between;color:#145bcc}
+em{font-style:normal}
+.day{background:radial-gradient(ellipse at 100% 97%,#71e4ff 0,transparent 42%),linear-gradient(146deg,#fff 19%,#e0efff 71%,#619aff)}
+.day:after,.night:after{content:'';position:absolute;inset:auto 0 0;height:11px;background:linear-gradient(90deg,#0749e9,#09ddff)}
+.night{background:radial-gradient(ellipse at 81% 69%,#084491,transparent 57%),linear-gradient(140deg,#020918,#071d3a);color:#f4fbff}
+.night .brand,.night h3,.night em,.lib{color:#71edff}
+h2{font:800 89px/1.07 manrope;letter-spacing:-4px;margin:34px 0 18px}
+.night h2{width:fit-content;background:linear-gradient(105deg,#fff 28%,#66efff);background-clip:text;color:transparent}
+.page p{margin-bottom:53px}
+b{display:block;font-size:38px;line-height:1.18;letter-spacing:-1px;margin-bottom:10px;font-weight:800}
+.glass,.offer{border-radius:42px;background:linear-gradient(125deg,#ffffffed,#ffffff85);border:2px solid #fff;box-shadow:0 6px 15px #003a9510,0 28px 64px -28px #08469b55,inset 0 2px 4px #ffffff80;padding:38px;transition:transform .3s}
+.glass:hover,.row:hover{transform:translateY(-6px)}
+.night .glass{background:linear-gradient(125deg,#a7d6ff1c,#071c40aa);border:1px solid #8cdfff60;box-shadow:inset 0 2px 3px #9cfdff25,0 26px 48px #00112c55}
+.row,h3{display:flex;align-items:center;gap:28px}
+.row{transition:transform .3s}
+.icon{width:82px;height:82px;object-fit:contain;flex:none;border-radius:24px;outline:none;padding:18px;background:linear-gradient(140deg,#10b6fc,#084be6 78%);box-shadow:0 10px 22px #0065dd35,inset 0 2px 3px #ffffff66}
+.night .icon{background:linear-gradient(130deg,#0e8edb,#103988);border:1px solid #76edff77}
+.duo,.grid,.architecture,.road,.benefits{display:grid;gap:38px;grid-template-columns:repeat(2,1fr)}
+.grid,.benefits{grid-template-columns:repeat(3,1fr)}
+.grid .glass{height:306px}
+.grid b{margin-top:27px}
+h3{margin:0;font-size:43px;letter-spacing:-1.6px}
+.enter,.page h2{animation:arrive .72s cubic-bezier(.2,.8,.2,1) calc(.08s + var(--i,0)*.16s) both}
+/* === Deux trajectoires === */
+.p2 h2{font-size:62px;letter-spacing:-2px;margin:24px 0 14px}
+.p2 p{margin-bottom:27px}
+.compare{display:grid;align-items:center;grid-template-columns:298px 1fr;gap:26px;padding:28px;font-size:27px;height:254px}
+.compare svg{position:static;display:block;height:151px;color:#bc3850;margin-bottom:10px}
+.compare>div:first-child{text-align:center;font-weight:800}
+.compare b{font-size:35px;color:#bc3850}
+.compare:last-child :is(svg,b){color:#007666}
+center{margin:26px 0 31px;font-size:29px}
+center b{color:#064dd8;margin-bottom:4px}
+.benefits{font-size:25px;gap:45px}
+.benefits b{font-size:33px}
+.benefits .icon{width:68px;height:68px;padding:14px}
+.fine{position:absolute;bottom:44px;font-size:21px}
+.p3 figure{top:130px;left:1310px;transform:perspective(2100px) rotateY(-10deg) rotate(3deg)}
+.p3 .row,.road .row{height:134px;border-top:2px solid #0054de23}
+.list{width:1050px}
+.list b,.road b{font-size:36px}
+.list,.road{font-size:29px}
+.p3 p{max-width:1100px;margin-bottom:23px}
+/* === Trajets réseau === */
+.architecture{grid-template-columns:1fr 246px 1fr;gap:0}
+.architecture .glass{padding:30px 38px}
+.layer{border-top:1px solid #ade8ff55;padding:15px 0;font-size:28px}
+.layer b{font-size:34px;margin-bottom:4px}
+h3{margin-bottom:22px}
+.wire{align-self:center;text-align:center;font:29px/1.45 dm-mono}
+.wire div{height:3px;background:#52eaff80;position:relative;margin:32px 0 110px}
+.wire div+div{transform:rotate(180deg);margin-bottom:32px}
+.wire div:after{content:'';position:absolute;right:4px;top:-8px;border:solid #61efff;border-width:4px 4px 0 0;transform:rotate(45deg);width:16px;height:16px}
+.wire div:before{content:'';position:absolute;left:0;top:-6px;width:15px;height:15px;border-radius:50%;background:white;box-shadow:0 0 22px 7px cyan;animation:send 4s infinite}
+.wire div+div:before{animation-delay:2s;opacity:0}
+@keyframes send{0%,45%,100%{opacity:0}7%,38%{opacity:1}0%{left:0}45%,100%{left:94%}}
+.p5 .grid{gap:76px}
+.p5 .glass{height:291px;font-size:29px;padding:32px}
+.p5 .glass:nth-child(4){grid-area:2/3}
+.p5 .glass:nth-child(5){grid-area:2/2}
+.p5 .glass:nth-child(6){grid-area:2/1}
+.p5 em,.offer strong{float:right}
+.p5 em{font-size:42px}
+.p5 .glass:after{content:'→';position:absolute;right:-66px;top:105px;font-size:54px;color:#67faff;text-shadow:0 0 19px #00beff;animation:pulse 4s calc(var(--i)*.6s) infinite}
+.p5 .glass:nth-child(3):after{content:'↓';top:289px;right:48%}
+.p5 .glass:nth-child(n+4):after{content:'←';left:-66px;right:auto}
+.p5 .glass:last-child:after{content:none}
+.p5 .glass{position:relative}
+@keyframes pulse{0%,30%,100%{opacity:.5}15%{opacity:1;scale:1.24}}
+.p6 .glass{padding:48px}
+.p6 .row{height:135px}
+.p6 .layer{padding:31px 0;font-size:30px}
+.lib{margin-top:32px}
+.p6 .row b{margin:0}
+.p6 h3{height:84px}
+/* === Feuille de route et clôture === */
+.road{grid-template-columns:940px 1fr;gap:64px}
+.road .row{height:128px}
+.road strong{font:32px dm-mono;color:#0056de}
+.offer{background:linear-gradient(138deg,#0966ea,#002c9d);color:white;padding:42px}
+.offer strong{color:#91faff;font-size:29px}
+.offer .layer{padding:29px 0}
+.offer h3{font-size:40px}
+.p9 .grid{margin-top:78px}
+.p9 .glass{height:330px}
+.end{position:absolute;bottom:0;left:0;width:100%;padding:75px 105px 90px;background:linear-gradient(110deg,#0037c9,#007be4);color:white;font-size:42px}
+.end b{font-size:100px;letter-spacing:-4px;margin-top:12px}
+/* === Commandes === */
+nav{position:fixed;bottom:8px;right:10px;opacity:0;transition:opacity .3s;z-index:5;background:#001838ed;border-radius:16px;padding:6px}
+nav:hover,nav:focus-within,.editing nav{opacity:1}
+button{font:18px manrope;color:white;border:0;background:none;padding:8px;cursor:pointer}
+button:hover{color:cyan}
+@media(prefers-reduced-motion:reduce){*,*:after,*:before{animation:none!important;transition:none!important}}
+/* === Marges optiques de projection === */
+h2{padding-bottom:16px;margin-bottom:2px}
+.p2 h2{margin-bottom:-2px}
+.architecture .layer{padding:10px 0}
+.architecture .glass{padding:26px 36px}
+.p5 .glass{padding:30px}
+.p5 .icon,.p9 .icon{width:74px;height:74px}
+.p5 .glass b,.p9 .glass b{margin-top:20px}
+.p9 .glass{padding:32px;height:346px}
+.p9 .glass b{font-size:35px}
+.p2 .fine{bottom:61px}
+.p2 .benefits{margin-top:45px}
+.architecture .layer{animation-name:stackIn}@keyframes stackIn{from{opacity:0;translate:0 14px}}

@@ -396,6 +396,7 @@ void main() {
       final advice = find.text('Revoir les exercices du chapitre 2.');
       await tester.scrollUntilVisible(advice, 200, scrollable: scrollable);
       expect(advice, findsOneWidget);
+      expect(find.textContaining('Résultat illustratif'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

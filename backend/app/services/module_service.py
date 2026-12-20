@@ -11,8 +11,8 @@ from app.models import Assessment, Module
 from app.schemas.module import ModuleCreate, ModuleUpdate
 
 
-class DuplicateModuleCodeError(Exception):
-    """Un autre module utilise déjà ce code."""
+class DuplicateModuleError(Exception):
+    """Un autre module utilise déjà ce nom ou ce code."""
 
 
 class ModuleDatabaseError(Exception):
@@ -35,7 +35,7 @@ def _database_operation(
             "UNIQUE constraint failed: modules.user_id, modules.code" in orig_msg
             or "UNIQUE constraint failed: modules.code" in orig_msg
         ):
-            raise DuplicateModuleCodeError(
+            raise DuplicateModuleError(
                 f"Le code de module « {module_code} » est déjà utilisé."
             ) from exc
         raise ModuleDatabaseError("Échec d'une contrainte en base de données.") from exc
@@ -75,23 +75,40 @@ def get_module_by_id(
         )
 
 
+def _key(value: str) -> str:
+    return " ".join(value.split()).casefold()
+
+
+def _check_unique(
+    db: Session, user_id: int, *, name: str | None, code: str | None,
+    exclude_id: int | None = None,
+) -> None:
+    if name is None and code is None:
+        return
+    query = select(Module.name, Module.code).where(Module.user_id == user_id)
+    if exclude_id is not None:
+        query = query.where(Module.id != exclude_id)
+    name_key = _key(name) if name else None
+    code_key = _key(code) if code else None
+    for existing_name, existing_code in db.execute(query):
+        if code_key == _key(existing_code):
+            raise DuplicateModuleError(
+                f"Le code de module « {existing_code} » est déjà utilisé."
+            )
+        if name_key == _key(existing_name):
+            raise DuplicateModuleError(
+                f"Le module « {existing_name} » existe déjà (code {existing_code})."
+            )
+
+
 def create_module(
     db: Session,
     module_data: ModuleCreate,
     user_id: int,
 ) -> Module:
-    """Crée un module après vérification de l'unicité de son code."""
+    """Crée un module après vérification de l'unicité du nom et du code."""
     with _database_operation(db, module_code=module_data.code):
-        existing_module_id = db.scalar(
-            select(Module.id).where(
-                Module.code == module_data.code,
-                Module.user_id == user_id,
-            )
-        )
-        if existing_module_id is not None:
-            raise DuplicateModuleCodeError(
-                f"Le code de module « {module_data.code} » est déjà utilisé."
-            )
+        _check_unique(db, user_id, name=module_data.name, code=module_data.code)
 
         module = Module(**module_data.model_dump(), user_id=user_id)
         db.add(module)
@@ -122,19 +139,11 @@ def update_module(
         if module is None:
             return None
 
-        new_code = changes.get("code")
-        if new_code is not None and new_code != module.code:
-            existing_module_id = db.scalar(
-                select(Module.id).where(
-                    Module.code == new_code,
-                    Module.id != module_id,
-                    Module.user_id == user_id,
-                )
-            )
-            if existing_module_id is not None:
-                raise DuplicateModuleCodeError(
-                    f"Le code de module « {new_code} » est déjà utilisé."
-                )
+        _check_unique(
+            db, user_id, exclude_id=module_id,
+            name=changes.get("name") if changes.get("name") != module.name else None,
+            code=changes.get("code") if changes.get("code") != module.code else None,
+        )
 
         for field, value in changes.items():
             setattr(module, field, value)
