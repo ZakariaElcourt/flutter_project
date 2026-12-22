@@ -369,3 +369,21 @@ def test_assessment_duration_creates_and_syncs_study_session(
     assert client.delete(f"/assessments/{assessment_id}").status_code == 204
     assert client.get("/study-sessions/").json() == []
 
+
+
+def test_average_after_correction_and_deletion(client):
+    module = _create_module(client, "AVG")
+    def check(expected):
+        data = client.get("/dashboard/").json()
+        assert data["overall_average"] == data["modules"][0]["average"] == expected
+    paths = []
+    for score in (10, 18):
+        result = client.post("/assessments/", json=_assessment_payload(module, score=score))
+        paths.append("/assessments/" + str(result.json()["id"]))
+    check(14)
+    client.put(paths[1], json={"score": 16}).raise_for_status()
+    check(13)
+    client.delete(paths[0]).raise_for_status()
+    check(16)
+    client.delete(paths[1]).raise_for_status()
+    check(None)

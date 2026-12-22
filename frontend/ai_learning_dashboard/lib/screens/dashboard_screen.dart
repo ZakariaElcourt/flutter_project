@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'revision_screen.dart';
 
 import '../widgets/studio_surface.dart';
 
@@ -338,6 +339,7 @@ class _DashboardLoadedView extends StatelessWidget {
                     _OverallAverageHeroCard(data: data),
                   const SizedBox(height: 16),
                   _StatsSection(data: data, isWide: isWide),
+                  RevisionEntry(onRefresh: onRefresh),
                   if (!isWide) ...[const SizedBox(height: 14), chart],
                   const SizedBox(height: 28),
                   _block(
@@ -1086,7 +1088,7 @@ class _DashboardEmptyView extends StatelessWidget {
     required this.onAddAssessment,
   });
 
-  final VoidCallback onRefresh;
+  final Future<void> Function() onRefresh;
   final VoidCallback onAddAssessment;
 
   @override
@@ -1140,6 +1142,7 @@ class _DashboardEmptyView extends StatelessWidget {
                     height: 1.45,
                   ),
                 ),
+                RevisionEntry(onRefresh: onRefresh),
                 const SizedBox(height: 22),
                 FilledButton.icon(
                   onPressed: onAddAssessment,

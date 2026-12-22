@@ -32,6 +32,7 @@ import 'services/settings_repository.dart';
 import 'services/statistics_repository.dart';
 import 'services/study_sessions_repository.dart';
 import 'services/study_reminder_service.dart';
+import 'services/focus_service.dart';
 import 'services/token_storage.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_bottom_nav.dart';
@@ -114,6 +115,7 @@ class _AiLearningDashboardAppState extends State<AiLearningDashboardApp> {
         userId: _authController.user?.id,
       );
     } else if (current == AuthStatus.unauthenticated) {
+      if (_ownsAuthController) FocusService.stop();
       _preferencesController.reset();
       _handleRemindersPreference();
     }
@@ -198,7 +200,7 @@ class _AiLearningDashboardAppState extends State<AiLearningDashboardApp> {
                             final local = MaterialLocalizations.of(context);
                             final sync = date == null
                                 ? context.l10n.offlineUnknownSync
-                                : '${context.l10n.offlineLastSync} · ${local.formatCompactDate(date)} ${local.formatTimeOfDay(TimeOfDay.fromDateTime(date))}';
+                                : '${context.l10n.offlineLastSync} · ${local.formatFullDate(date.toLocal())} ${local.formatTimeOfDay(TimeOfDay.fromDateTime(date.toLocal()), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context))}';
                             return Semantics(
                               liveRegion: true,
                               child: Text(

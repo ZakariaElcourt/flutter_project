@@ -153,6 +153,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
       builder: (context) => FutureBuilder<AcademicModule>(
         future: details,
         builder: (context, snapshot) => AlertDialog(
+          scrollable: true,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
@@ -168,6 +169,16 @@ class _ModulesScreenState extends State<ModulesScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(context.l10n.modulesDeleteConfirmMessage(module.name)),
+              if (snapshot.data?.revisionCounts case final counts?)
+                Text(
+                  context.l10n.revisionDeleteCounts(
+                    counts['exams']!,
+                    counts['decks']!,
+                    counts['attempts']!,
+                  ),
+                )
+              else
+                Text(context.l10n.revisionCascade),
               const SizedBox(height: 12),
               if (snapshot.hasError)
                 Text(context.l10n.modulesDeleteImpactUnavailable)

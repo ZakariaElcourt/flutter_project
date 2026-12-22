@@ -3,6 +3,8 @@
 from typing import Annotated
 
 import jwt
+from uuid import uuid4
+from app.models.revocation import RevokedToken
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pwdlib import PasswordHash
@@ -36,6 +38,7 @@ def create_access_token(user_id: int) -> str:
         {
             "sub": str(user_id),
             "iat": now,
+            "jti": uuid4().hex,
             "exp": expires_at,
             "type": "access",
         },
@@ -52,7 +55,7 @@ def _unauthorized() -> HTTPException:
     )
 
 
-def verify_token(token: str) -> int:
+def token_claims(token: str) -> dict:
     try:
         payload = jwt.decode(
             token,
@@ -62,9 +65,16 @@ def verify_token(token: str) -> int:
         )
         if payload.get("type") != "access":
             raise _unauthorized()
-        return int(payload["sub"])
+        if not payload.get("jti"):
+            raise _unauthorized()
+        int(payload["sub"])
+        return payload
     except (jwt.PyJWTError, TypeError, ValueError) as exc:
         raise _unauthorized() from exc
+
+
+def verify_token(token: str) -> int:
+    return int(token_claims(token)["sub"])
 
 
 def get_current_user(
@@ -78,7 +88,10 @@ def get_current_user(
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise _unauthorized()
 
-    user_id = verify_token(credentials.credentials)
+    claims = token_claims(credentials.credentials)
+    if db.get(RevokedToken, claims["jti"]):
+        raise _unauthorized()
+    user_id = int(claims["sub"])
     user = db.get(User, user_id)
     if user is None:
         raise _unauthorized()

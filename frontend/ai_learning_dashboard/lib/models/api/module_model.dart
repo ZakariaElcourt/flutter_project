@@ -9,6 +9,7 @@ class ModuleModel {
     this.description,
     this.createdAt,
     this.average,
+    this.revisionCounts,
     this.assessmentCount,
     this.studySessionCount,
   });
@@ -20,6 +21,7 @@ class ModuleModel {
   final String? description;
   final DateTime? createdAt;
   final double? average;
+  final Map<String, int>? revisionCounts;
   final int? assessmentCount;
   final int? studySessionCount;
 
@@ -32,6 +34,7 @@ class ModuleModel {
       description: readNullableJsonString(json, 'description'),
       createdAt: readNullableJsonDateTime(json, 'created_at'),
       average: readNullableJsonDouble(json, 'average'),
+      revisionCounts: (json['revision_counts'] as Map?)?.cast<String, int>(),
       assessmentCount: json['assessment_count'] == null
           ? null
           : readJsonInt(json, 'assessment_count'),

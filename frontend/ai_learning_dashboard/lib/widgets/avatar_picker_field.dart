@@ -1,3 +1,4 @@
+import '../core/network/api_client.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -150,6 +151,7 @@ class _AvatarPreview extends StatelessWidget {
     } else if (imageUrl != null && imageUrl!.isNotEmpty) {
       child = Image.network(
         imageUrl!,
+        headers: sharedApiClient.avatarHeaders(imageUrl!),
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => Center(child: fallback),
       );

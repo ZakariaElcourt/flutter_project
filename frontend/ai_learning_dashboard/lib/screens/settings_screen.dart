@@ -1,3 +1,5 @@
+import '../core/network/api_client.dart';
+
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -380,7 +382,7 @@ class _ErrorCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(context.localizedError(message)),
             Align(
-              alignment: Alignment.centerRight,
+              alignment: AlignmentDirectional.centerEnd,
               child: TextButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh_rounded),
@@ -553,6 +555,9 @@ class _ProfileAvatar extends StatelessWidget {
       child: hasAvatar
           ? Image.network(
               ApiConfig.resolveMediaUrl(avatarUrl!),
+              headers: sharedApiClient.avatarHeaders(
+                ApiConfig.resolveMediaUrl(avatarUrl!),
+              ),
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => Center(child: fallback),
             )

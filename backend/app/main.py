@@ -8,9 +8,10 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
+from app.api.profile import avatar_router
 
 from app.api.auth import router as auth_router
+from app.api.revision import router as revision_router
 from app.api.chat import router as chat_router
 from app.api.ai import router as ai_router
 from app.api.assessments import router as assessments_router
@@ -83,14 +84,11 @@ app.add_middleware(
 )
 
 settings.uploads_dir.mkdir(parents=True, exist_ok=True)
-app.mount(
-    "/uploads",
-    StaticFiles(directory=settings.uploads_dir),
-    name="uploads",
-)
+app.include_router(avatar_router)
 
 app.include_router(modules_router)
 app.include_router(auth_router)
+app.include_router(revision_router)
 app.include_router(chat_router)
 app.include_router(preferences_router)
 app.include_router(profile_router)

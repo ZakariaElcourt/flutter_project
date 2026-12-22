@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user
 from app.database.connection import get_db
-from app.models import Assessment, StudySession, User
+from app.models import Assessment, StudySession, User, Exam, Deck, Attempt
 from app.schemas.module import ModuleCreate, ModuleResponse, ModuleUpdate
 from app.services import module_service
 
@@ -37,6 +37,7 @@ def read_modules(
 class ModuleDetailsResponse(ModuleSummaryResponse):
     assessment_count: int
     study_session_count: int
+    revision_counts: dict[str, int]
 
 
 @router.get("/{module_id}", response_model=ModuleDetailsResponse)
@@ -66,6 +67,13 @@ def read_module(
         assessment_count=assessment_count,
         average=round(average, 2) if average is not None else None,
         study_session_count=study_session_count,
+        revision_counts={
+            "exams": db.query(Exam).filter_by(module_id=module.id, user_id=user.id).count(),
+            "decks": db.query(Deck).filter_by(module_id=module.id, user_id=user.id).count(),
+            "attempts": db.query(Attempt).join(Deck, Attempt.deck_id == Deck.id).filter(
+                Deck.module_id == module.id, Deck.user_id == user.id, Attempt.user_id == user.id
+            ).count(),
+        },
     )
 
 

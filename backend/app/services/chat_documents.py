@@ -182,6 +182,13 @@ def _spread(rows, count):
 
 
 def select_passages(question: str, rows: list[dict], *, summary: bool = False) -> list[dict]:
+    # Never cite another page when a student explicitly names a PDF page.
+    page = re.search(r"\b(?:page|p\.|الصفحة|صفحة)\s*(\d+)\b", question, re.I)
+    if page:
+        rows = [row for row in rows if row.get("page") == int(page[1])]
+        question = question[:page.start()] + " " + question[page.end():]
+        if not terms(question):
+            summary = True
     if summary:
         groups = {}
         for row in rows:
@@ -199,6 +206,8 @@ def select_passages(question: str, rows: list[dict], *, summary: bool = False) -
     required = {t for t in wanted if re.fullmatch(r"chap[0-9]+", t)}
     # A project name alone is not evidence of its founder.
     required |= wanted & {"fondateur"}
+    words = re.findall(r"\w+", question.casefold())
+    phrases = {f"{a} {b}" for a, b in zip(words, words[1:]) if terms(a) and terms(b)}
     scores = []
     for i, row in enumerate(rows):
         overlap = wanted & terms(row["excerpt"])
@@ -206,6 +215,18 @@ def select_passages(question: str, rows: list[dict], *, summary: bool = False) -
             continue
         saved = row["vector"]
         similarity = sum(v * saved.get(k, 0) for k, v in query.items())
-        scores.append((len(overlap), similarity, i))
-    scores.sort(key=lambda x: (-x[0], -x[1], x[2]))
-    return [rows[i] for hits, _, i in scores[:4] if hits == scores[0][0]]
+        # Prefer adjacent query words to scattered matches, then vector similarity.
+        normalized = " ".join(re.findall(r"\w+", row["excerpt"].casefold()))
+        pairs = sum(phrase in normalized for phrase in phrases)
+        scores.append((len(overlap), pairs, similarity, i))
+    scores.sort(key=lambda x: (-x[0], -x[1], -x[2], x[3]))
+    selected, seen = [], set()
+    for hits, _, _, i in scores:
+        if hits != scores[0][0] or len(selected) == 4:
+            break
+        row = rows[i]
+        key = (row.get("document_id"), " ".join(row["excerpt"].casefold().split()))
+        if key not in seen:
+            seen.add(key)
+            selected.append(row)
+    return selected

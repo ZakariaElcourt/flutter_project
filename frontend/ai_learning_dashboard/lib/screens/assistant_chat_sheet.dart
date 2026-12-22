@@ -493,7 +493,7 @@ class _AssistantChatSheetState extends State<AssistantChatSheet> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 5, 12, 5),
+                      padding: const EdgeInsetsDirectional.fromSTEB(16, 5, 12, 5),
                       child: Row(
                         children: [
                           Expanded(

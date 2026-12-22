@@ -1,5 +1,6 @@
 """Routes REST de gestion du profil étudiant."""
 
+from fastapi.responses import FileResponse
 import logging
 import re
 import uuid
@@ -201,3 +202,20 @@ async def upload_avatar(
 
     _delete_local_avatar(previous_url, user.id)
     return updated
+
+
+avatar_router = APIRouter()
+
+
+@avatar_router.get("/uploads/avatars/{filename}")
+def private_avatar(filename: str, db: Annotated[Session, Depends(get_db)],
+                   user: Annotated[User, Depends(get_current_user)]):
+    profile = student_profile_service.get_student_profile(db, user.id)
+    if (not re.fullmatch(rf"user_{user.id}_[a-f0-9]{{32}}\.(png|jpeg|jpg)", filename)
+            or not profile or profile.avatar_url != _AVATAR_URL_PREFIX + filename):
+        raise HTTPException(404)
+    path = _avatar_directory() / filename
+    if not path.is_file() or path.is_symlink():
+        raise HTTPException(404)
+    return FileResponse(path, headers={"Cache-Control": "private, no-store",
+                                       "X-Content-Type-Options": "nosniff"})

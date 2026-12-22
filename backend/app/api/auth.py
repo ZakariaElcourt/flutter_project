@@ -1,6 +1,10 @@
 """Routes publiques d'inscription et de connexion, et route utilisateur courant."""
 
 from typing import Annotated
+import time
+from fastapi.security import HTTPAuthorizationCredentials
+from app.core.security import _bearer_scheme, token_claims
+from app.models.revocation import RevokedToken
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -85,3 +89,15 @@ def read_current_user(
     user: Annotated[User, Depends(get_current_user)],
 ) -> UserResponse:
     return user
+
+
+@router.post("/logout", status_code=204)
+def logout(
+    user: Annotated[User, Depends(get_current_user)],
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(_bearer_scheme)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    claims = token_claims(credentials.credentials)
+    db.query(RevokedToken).filter(RevokedToken.expires <= int(time.time())).delete()
+    db.merge(RevokedToken(token_id=claims["jti"], expires=claims["exp"]))
+    db.commit()

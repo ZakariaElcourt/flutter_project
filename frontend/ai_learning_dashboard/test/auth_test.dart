@@ -138,12 +138,16 @@ void main() {
 
   test('login, business request Bearer header, and logout', () async {
     final storage = _InMemoryTokenStorage();
-    String? businessAuthHeader;
+    String? businessAuthHeader, logoutHeader;
     final apiClient = ApiClient(
       baseUrl: 'http://127.0.0.1:8000',
       client: MockClient((request) async {
         if (request.url.path == '/auth/login') {
           return http.Response(jsonEncode(_tokenJson(token: 'login-jwt')), 200);
+        }
+        if (request.url.path == '/auth/logout') {
+          logoutHeader = request.headers['Authorization'];
+          return http.Response('', 204);
         }
         if (request.url.path == '/modules/') {
           businessAuthHeader = request.headers['Authorization'];
@@ -169,7 +173,15 @@ void main() {
     await apiClient.get('/modules/');
     expect(businessAuthHeader, 'Bearer login-jwt');
 
+    const path = '/uploads/avatars/user_1_0123456789abcdef0123456789abcdef.png';
+    expect(
+      apiClient.avatarHeaders('http://127.0.0.1:8000$path')?['Authorization'],
+      'Bearer login-jwt',
+    );
+    expect(apiClient.avatarHeaders('https://example.com$path'), isNull);
     await controller.logout();
+    expect(logoutHeader, 'Bearer login-jwt');
+    expect(apiClient.avatarHeaders('http://127.0.0.1:8000$path'), isNull);
     expect(controller.status, AuthStatus.unauthenticated);
     expect(storage.token, isNull);
     expect(apiClient.authToken, isNull);

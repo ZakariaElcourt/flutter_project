@@ -97,6 +97,12 @@ def test_additive_migration_preserves_existing_schema_and_data(tmp_path) -> None
                 "student_profile",
                 "study_sessions",
                 "user_preferences",
+                "semesters",
+                "exams",
+                "practice_decks",
+                "practice_attempts",
+                "focus_receipts",
+                "revoked_tokens",
                 "alembic_version",
             } <= table_names
             for table in ("modules", "assessments"):

@@ -87,6 +87,7 @@ class FastApiModulesRepository implements ModulesRepository {
       average: module.average,
       assessmentsCount: module.assessmentCount,
       studySessionsCount: module.studySessionCount,
+      revisionCounts: module.revisionCounts,
     );
   }
 }

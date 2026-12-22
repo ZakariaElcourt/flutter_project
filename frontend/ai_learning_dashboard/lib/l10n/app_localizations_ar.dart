@@ -1582,4 +1582,312 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get studentInsightsNoAdvice => 'لا توجد نصائح مخصصة لعرضها الآن.';
+
+  @override
+  String get revisionTitle => 'مساحة المراجعة';
+
+  @override
+  String get revisionDesc => 'التخطيط وبومودورو واختبارات PDF والمدرب';
+
+  @override
+  String get revisionCancel => 'إلغاء';
+
+  @override
+  String get revisionDelete => 'حذف';
+
+  @override
+  String get revisionRelated => 'سيتم حذف النتائج المرتبطة أيضًا.';
+
+  @override
+  String get revisionFinal => 'لا يمكن التراجع عن هذا الإجراء.';
+
+  @override
+  String get revisionExam => 'امتحان';
+
+  @override
+  String get revisionEnd => 'النهاية';
+
+  @override
+  String get revisionStart => 'البداية';
+
+  @override
+  String get revisionEdit => 'تعديل';
+
+  @override
+  String get revisionNewExam => 'امتحان جديد';
+
+  @override
+  String get revisionNewTerm => 'فصل دراسي جديد';
+
+  @override
+  String get revisionExamTitle => 'عنوان الامتحان';
+
+  @override
+  String get revisionTermName => 'اسم الفصل الدراسي';
+
+  @override
+  String get revisionSave => 'حفظ';
+
+  @override
+  String get revisionAdd => 'إضافة';
+
+  @override
+  String get revisionAddTerm => 'إضافة فصل دراسي';
+
+  @override
+  String get revisionNeedModule =>
+      'أنشئ مادة في تبويب المواد قبل إضافة امتحانات.';
+
+  @override
+  String get revisionAddExam => 'إضافة امتحان';
+
+  @override
+  String get revisionFree => 'جلسة بومودورو حرة';
+
+  @override
+  String get revisionResumeSession => 'العودة إلى جلستي';
+
+  @override
+  String revisionBegin(int minutes) {
+    return 'ابدأ · $minutes د';
+  }
+
+  @override
+  String get revisionWeek => 'الأيام السبعة القادمة';
+
+  @override
+  String get revisionCriteria =>
+      'تتحدد الأولويات حسب المواعيد والمعاملات والنقط والأخطاء ووقت الدراسة.';
+
+  @override
+  String get revisionGoal => 'حققت هدف اليوم. خذ استراحة.';
+
+  @override
+  String get revisionNoPlan =>
+      'أضف امتحانًا قادمًا في جدول المواعيد لإنشاء خطة.';
+
+  @override
+  String get revisionGemini => 'إنشاء تمارين باستخدام Gemini';
+
+  @override
+  String get revisionConsent =>
+      'هل تريد إرسال مقتطفات من الملف المختار إلى Gemini لإنشاء أسئلة وشروحات؟ استخدم فقط ملفات غير سرية ومصرح بمشاركتها.';
+
+  @override
+  String get revisionContinue => 'متابعة';
+
+  @override
+  String get revisionLimit => 'الحد الأقصى لحجم الملف 5 ميغابايت.';
+
+  @override
+  String get revisionExercises => 'تمارين من الدرس';
+
+  @override
+  String get revisionPdfInfo =>
+      'ملف PDF نصي حتى 5 ميغابايت و100 صفحة. يحتفظ الخادم بالتمارين وحلولها. الاستيراد العادي محلي.';
+
+  @override
+  String get revisionFirst => 'أضف مادة أولًا.';
+
+  @override
+  String get revisionImport => 'استيراد PDF';
+
+  @override
+  String get revisionDisabled =>
+      'توليد الأسئلة بالذكاء الاصطناعي معطل على الخادم.';
+
+  @override
+  String get revisionQuiz => 'اختبار قصير';
+
+  @override
+  String get revisionFlash => 'بطاقات المراجعة';
+
+  @override
+  String get revisionMock => 'امتحان تجريبي';
+
+  @override
+  String get revisionAdvice => 'نصيحة مخصصة';
+
+  @override
+  String get revisionSend =>
+      'هل تريد إرسال وقت الدراسة وعدد المحاولات ونسبة النجاح وأدنى معدل والمدة المتبقية للامتحان إلى Gemini؟ لن تُرسل الأسماء أو محتويات الملف.';
+
+  @override
+  String get revisionAsk => 'اطلب';
+
+  @override
+  String get revisionSummary => 'حصيلة آخر 7 أيام';
+
+  @override
+  String get revisionNextAction => 'الخطوة التالية';
+
+  @override
+  String get revisionNeedData => 'أضف نقطًا أو امتحانًا لمعرفة الأولويات.';
+
+  @override
+  String get revisionMistakes => 'راجع أخطاءك بالبطاقات قبل المحاولة من جديد.';
+
+  @override
+  String get revisionCoachAi => 'نصيحة ذكية · Gemini';
+
+  @override
+  String get revisionResults => 'آخر النتائج';
+
+  @override
+  String get revisionNoResults => 'ستظهر هنا اختباراتك وامتحاناتك التجريبية.';
+
+  @override
+  String get revisionAgenda => 'المواعيد';
+
+  @override
+  String get revisionPlanning => 'الخطة';
+
+  @override
+  String get revisionPdf => 'دروس PDF';
+
+  @override
+  String get revisionCoach => 'المدرب';
+
+  @override
+  String revisionBreak(int minutes) {
+    return 'استراحة · $minutes د';
+  }
+
+  @override
+  String revisionFocus(int minutes) {
+    return 'تركيز · $minutes د';
+  }
+
+  @override
+  String get revisionBreakEnd => 'انتهت الاستراحة';
+
+  @override
+  String get revisionFocusEnd => 'انتهت الجلسة';
+
+  @override
+  String get revisionPause => 'إيقاف مؤقت';
+
+  @override
+  String get revisionResume => 'استئناف';
+
+  @override
+  String get revisionNew => 'جلسة جديدة';
+
+  @override
+  String get revisionRetrySave => 'إعادة محاولة الحفظ';
+
+  @override
+  String get revisionStop => 'إيقاف المؤقت';
+
+  @override
+  String get revisionNative =>
+      'يستمر المؤقت على أندرويد. عد إلى الخطة لاستئناف جلستك.';
+
+  @override
+  String get revisionOpen => 'أبق هذه الشاشة مفتوحة لإتمام الجلسة.';
+
+  @override
+  String get revisionSaved => 'حُفظت النتيجة لدى المدرب';
+
+  @override
+  String get revisionFinish => 'إنهاء';
+
+  @override
+  String get revisionRetry => 'إعادة المحاولة';
+
+  @override
+  String get revisionTime =>
+      'دقيقة لكل سؤال في المتوسط. يظهر التصحيح في النهاية.';
+
+  @override
+  String get revisionFlip => 'اقلب البطاقة';
+
+  @override
+  String get revisionCorrect => 'إجابة صحيحة!';
+
+  @override
+  String get revisionPrevious => 'السابق';
+
+  @override
+  String get revisionNext => 'التالي';
+
+  @override
+  String get revisionFailure =>
+      'تعذر تنفيذ العملية. تحقق من الاتصال والبيانات.';
+
+  @override
+  String get revisionToday => 'جلسات اليوم';
+
+  @override
+  String get revisionDaily => 'دقيقة يوميًا';
+
+  @override
+  String get revisionOn => 'موعد الامتحان';
+
+  @override
+  String get revisionCards => 'بطاقات';
+
+  @override
+  String get revisionMinutes => 'دقيقة';
+
+  @override
+  String get revisionVs => 'دقيقة مقارنة بالأيام السبعة السابقة';
+
+  @override
+  String get revisionRate => 'نسبة النجاح';
+
+  @override
+  String get revisionTries => 'محاولات';
+
+  @override
+  String get revisionWeak => 'يحتاج إلى تحسين';
+
+  @override
+  String get revisionReview => 'راجع';
+
+  @override
+  String get revisionRecorded => 'جلسات محفوظة';
+
+  @override
+  String get revisionYour => 'إجابتك';
+
+  @override
+  String get revisionSolution => 'التصحيح';
+
+  @override
+  String get revisionPage => 'الصفحة';
+
+  @override
+  String get revisionExpected => 'الإجابة المتوقعة';
+
+  @override
+  String get workLength => 'مدة التركيز';
+
+  @override
+  String get breakLength => 'مدة الاستراحة';
+
+  @override
+  String get reviewAgain => 'مراجعة غدًا';
+
+  @override
+  String get reviewKnown => 'تذكّرت الإجابة';
+
+  @override
+  String get reviewDone => 'اكتملت المراجعة. موعد البطاقة التالية';
+
+  @override
+  String get aiEstimateBasis =>
+      'يعتمد النموذج على آخر نقطة والمعدل السابق وترتيب التقييم. قد تقل دقة التقدير عند قلة النقاط أو تغيّر مستوى الصعوبة.';
+
+  @override
+  String get revisionCascade =>
+      'سيتم أيضًا حذف الامتحانات وبطاقات المراجعة والنتائج المرتبطة.';
+
+  @override
+  String get timerRemaining => 'الوقت المتبقي';
+
+  @override
+  String revisionDeleteCounts(int exams, int decks, int attempts) {
+    return 'سيتم حذف الامتحانات ($exams) ومجموعات البطاقات ($decks) والمحاولات ($attempts) نهائيًا.';
+  }
 }

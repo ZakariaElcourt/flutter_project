@@ -5,6 +5,7 @@ class AcademicModule {
     required this.name,
     required this.coefficient,
     this.average,
+    this.revisionCounts,
     this.assessmentsCount,
     this.studySessionsCount,
     this.code,
@@ -15,6 +16,7 @@ class AcademicModule {
   final String name;
   final double coefficient;
   final double? average;
+  final Map<String, int>? revisionCounts;
   final int? assessmentsCount;
   final int? studySessionsCount;
   final String? code;
@@ -25,6 +27,7 @@ class AcademicModule {
     String? name,
     double? coefficient,
     double? average,
+    Map<String, int>? revisionCounts,
     int? assessmentsCount,
     int? studySessionsCount,
     String? code,
@@ -35,6 +38,7 @@ class AcademicModule {
       name: name ?? this.name,
       coefficient: coefficient ?? this.coefficient,
       average: average ?? this.average,
+      revisionCounts: revisionCounts ?? this.revisionCounts,
       assessmentsCount: assessmentsCount ?? this.assessmentsCount,
       studySessionsCount: studySessionsCount ?? this.studySessionsCount,
       code: code ?? this.code,

@@ -2913,6 +2913,582 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Aucun conseil personnalisé à afficher pour le moment.'**
   String get studentInsightsNoAdvice;
+
+  /// No description provided for @revisionTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes révisions'**
+  String get revisionTitle;
+
+  /// No description provided for @revisionDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Planning, Pomodoro, quiz PDF et coach'**
+  String get revisionDesc;
+
+  /// No description provided for @revisionCancel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler'**
+  String get revisionCancel;
+
+  /// No description provided for @revisionDelete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get revisionDelete;
+
+  /// No description provided for @revisionRelated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les résultats associés seront aussi supprimés.'**
+  String get revisionRelated;
+
+  /// No description provided for @revisionFinal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette action est définitive.'**
+  String get revisionFinal;
+
+  /// No description provided for @revisionExam.
+  ///
+  /// In fr, this message translates to:
+  /// **'Examen'**
+  String get revisionExam;
+
+  /// No description provided for @revisionEnd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fin'**
+  String get revisionEnd;
+
+  /// No description provided for @revisionStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Début'**
+  String get revisionStart;
+
+  /// No description provided for @revisionEdit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier'**
+  String get revisionEdit;
+
+  /// No description provided for @revisionNewExam.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvel examen'**
+  String get revisionNewExam;
+
+  /// No description provided for @revisionNewTerm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau semestre'**
+  String get revisionNewTerm;
+
+  /// No description provided for @revisionExamTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Intitulé de l’examen'**
+  String get revisionExamTitle;
+
+  /// No description provided for @revisionTermName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du semestre'**
+  String get revisionTermName;
+
+  /// No description provided for @revisionSave.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer'**
+  String get revisionSave;
+
+  /// No description provided for @revisionAdd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter'**
+  String get revisionAdd;
+
+  /// No description provided for @revisionAddTerm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un semestre'**
+  String get revisionAddTerm;
+
+  /// No description provided for @revisionNeedModule.
+  ///
+  /// In fr, this message translates to:
+  /// **'Crée un module dans l’onglet Modules pour ajouter des examens.'**
+  String get revisionNeedModule;
+
+  /// No description provided for @revisionAddExam.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un examen'**
+  String get revisionAddExam;
+
+  /// No description provided for @revisionFree.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pomodoro libre'**
+  String get revisionFree;
+
+  /// No description provided for @revisionResumeSession.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retrouver ma séance'**
+  String get revisionResumeSession;
+
+  /// No description provided for @revisionBegin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Démarrer · {minutes} min'**
+  String revisionBegin(int minutes);
+
+  /// No description provided for @revisionWeek.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les sept prochains jours'**
+  String get revisionWeek;
+
+  /// No description provided for @revisionCriteria.
+  ///
+  /// In fr, this message translates to:
+  /// **'Priorités selon les échéances, les coefficients, les notes, les erreurs et le temps déjà étudié.'**
+  String get revisionCriteria;
+
+  /// No description provided for @revisionGoal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Objectif du jour atteint. Pense à faire une pause.'**
+  String get revisionGoal;
+
+  /// No description provided for @revisionNoPlan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoute un examen à venir dans Agenda pour obtenir un planning.'**
+  String get revisionNoPlan;
+
+  /// No description provided for @revisionGemini.
+  ///
+  /// In fr, this message translates to:
+  /// **'Exercices avec Gemini'**
+  String get revisionGemini;
+
+  /// No description provided for @revisionConsent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer des extraits de ce PDF à Gemini pour créer des questions et des explications ? Utilise uniquement un document autorisé et non confidentiel.'**
+  String get revisionConsent;
+
+  /// No description provided for @revisionContinue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer'**
+  String get revisionContinue;
+
+  /// No description provided for @revisionLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'PDF de 5 Mo maximum.'**
+  String get revisionLimit;
+
+  /// No description provided for @revisionExercises.
+  ///
+  /// In fr, this message translates to:
+  /// **'Exercices à partir du cours'**
+  String get revisionExercises;
+
+  /// No description provided for @revisionPdfInfo.
+  ///
+  /// In fr, this message translates to:
+  /// **'PDF texte · 5 Mo et 100 pages maximum. Le serveur conserve les exercices et leurs corrigés. L’import standard reste local.'**
+  String get revisionPdfInfo;
+
+  /// No description provided for @revisionFirst.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoute d’abord un module.'**
+  String get revisionFirst;
+
+  /// No description provided for @revisionImport.
+  ///
+  /// In fr, this message translates to:
+  /// **'Importer un PDF'**
+  String get revisionImport;
+
+  /// No description provided for @revisionDisabled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mode IA désactivé sur le serveur.'**
+  String get revisionDisabled;
+
+  /// No description provided for @revisionQuiz.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quiz'**
+  String get revisionQuiz;
+
+  /// No description provided for @revisionFlash.
+  ///
+  /// In fr, this message translates to:
+  /// **'Flashcards'**
+  String get revisionFlash;
+
+  /// No description provided for @revisionMock.
+  ///
+  /// In fr, this message translates to:
+  /// **'Examen blanc'**
+  String get revisionMock;
+
+  /// No description provided for @revisionAdvice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conseil personnalisé'**
+  String get revisionAdvice;
+
+  /// No description provided for @revisionSend.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer à Gemini les temps de travail, le nombre de tentatives, le taux de réussite, la moyenne la plus faible et le délai avant examen ? Aucun nom ni contenu du PDF ne sera envoyé.'**
+  String get revisionSend;
+
+  /// No description provided for @revisionAsk.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demander'**
+  String get revisionAsk;
+
+  /// No description provided for @revisionSummary.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bilan des 7 derniers jours'**
+  String get revisionSummary;
+
+  /// No description provided for @revisionNextAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prochaine action'**
+  String get revisionNextAction;
+
+  /// No description provided for @revisionNeedData.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoute des notes ou un examen pour obtenir une priorité.'**
+  String get revisionNeedData;
+
+  /// No description provided for @revisionMistakes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprends tes erreurs avec les flashcards avant un nouvel essai.'**
+  String get revisionMistakes;
+
+  /// No description provided for @revisionCoachAi.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conseil IA · Gemini'**
+  String get revisionCoachAi;
+
+  /// No description provided for @revisionResults.
+  ///
+  /// In fr, this message translates to:
+  /// **'Derniers résultats'**
+  String get revisionResults;
+
+  /// No description provided for @revisionNoResults.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tes quiz et examens blancs apparaîtront ici.'**
+  String get revisionNoResults;
+
+  /// No description provided for @revisionAgenda.
+  ///
+  /// In fr, this message translates to:
+  /// **'Agenda'**
+  String get revisionAgenda;
+
+  /// No description provided for @revisionPlanning.
+  ///
+  /// In fr, this message translates to:
+  /// **'Planning'**
+  String get revisionPlanning;
+
+  /// No description provided for @revisionPdf.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cours PDF'**
+  String get revisionPdf;
+
+  /// No description provided for @revisionCoach.
+  ///
+  /// In fr, this message translates to:
+  /// **'Coach'**
+  String get revisionCoach;
+
+  /// No description provided for @revisionBreak.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pause · {minutes} min'**
+  String revisionBreak(int minutes);
+
+  /// No description provided for @revisionFocus.
+  ///
+  /// In fr, this message translates to:
+  /// **'Concentration · {minutes} min'**
+  String revisionFocus(int minutes);
+
+  /// No description provided for @revisionBreakEnd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pause terminée'**
+  String get revisionBreakEnd;
+
+  /// No description provided for @revisionFocusEnd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Séance terminée'**
+  String get revisionFocusEnd;
+
+  /// No description provided for @revisionPause.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suspendre'**
+  String get revisionPause;
+
+  /// No description provided for @revisionResume.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprendre'**
+  String get revisionResume;
+
+  /// No description provided for @revisionNew.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle séance'**
+  String get revisionNew;
+
+  /// No description provided for @revisionRetrySave.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réessayer l’enregistrement'**
+  String get revisionRetrySave;
+
+  /// No description provided for @revisionStop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arrêter le cycle'**
+  String get revisionStop;
+
+  /// No description provided for @revisionNative.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le minuteur continue sur Android. Rouvre le planning pour retrouver ta séance.'**
+  String get revisionNative;
+
+  /// No description provided for @revisionOpen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Garde cet écran ouvert pour terminer la séance.'**
+  String get revisionOpen;
+
+  /// No description provided for @revisionSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résultat enregistré dans le coach'**
+  String get revisionSaved;
+
+  /// No description provided for @revisionFinish.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminer'**
+  String get revisionFinish;
+
+  /// No description provided for @revisionRetry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réessayer'**
+  String get revisionRetry;
+
+  /// No description provided for @revisionTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'1 min par question en moyenne. Correction à la fin.'**
+  String get revisionTime;
+
+  /// No description provided for @revisionFlip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retourner la carte'**
+  String get revisionFlip;
+
+  /// No description provided for @revisionCorrect.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bonne réponse !'**
+  String get revisionCorrect;
+
+  /// No description provided for @revisionPrevious.
+  ///
+  /// In fr, this message translates to:
+  /// **'Précédente'**
+  String get revisionPrevious;
+
+  /// No description provided for @revisionNext.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivante'**
+  String get revisionNext;
+
+  /// No description provided for @revisionFailure.
+  ///
+  /// In fr, this message translates to:
+  /// **'Action impossible. Vérifie la connexion et les données saisies.'**
+  String get revisionFailure;
+
+  /// No description provided for @revisionToday.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pomodoros réalisés aujourd’hui'**
+  String get revisionToday;
+
+  /// No description provided for @revisionDaily.
+  ///
+  /// In fr, this message translates to:
+  /// **'min par jour'**
+  String get revisionDaily;
+
+  /// No description provided for @revisionOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'examen le'**
+  String get revisionOn;
+
+  /// No description provided for @revisionCards.
+  ///
+  /// In fr, this message translates to:
+  /// **'fiches'**
+  String get revisionCards;
+
+  /// No description provided for @revisionMinutes.
+  ///
+  /// In fr, this message translates to:
+  /// **'min'**
+  String get revisionMinutes;
+
+  /// No description provided for @revisionVs.
+  ///
+  /// In fr, this message translates to:
+  /// **'min par rapport aux 7 jours précédents'**
+  String get revisionVs;
+
+  /// No description provided for @revisionRate.
+  ///
+  /// In fr, this message translates to:
+  /// **'de réussite'**
+  String get revisionRate;
+
+  /// No description provided for @revisionTries.
+  ///
+  /// In fr, this message translates to:
+  /// **'essais'**
+  String get revisionTries;
+
+  /// No description provided for @revisionWeak.
+  ///
+  /// In fr, this message translates to:
+  /// **'À renforcer'**
+  String get revisionWeak;
+
+  /// No description provided for @revisionReview.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revoir'**
+  String get revisionReview;
+
+  /// No description provided for @revisionRecorded.
+  ///
+  /// In fr, this message translates to:
+  /// **'séance(s) enregistrée(s)'**
+  String get revisionRecorded;
+
+  /// No description provided for @revisionYour.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ta réponse'**
+  String get revisionYour;
+
+  /// No description provided for @revisionSolution.
+  ///
+  /// In fr, this message translates to:
+  /// **'Correction'**
+  String get revisionSolution;
+
+  /// No description provided for @revisionPage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Page'**
+  String get revisionPage;
+
+  /// No description provided for @revisionExpected.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réponse attendue'**
+  String get revisionExpected;
+
+  /// No description provided for @workLength.
+  ///
+  /// In fr, this message translates to:
+  /// **'Durée de concentration'**
+  String get workLength;
+
+  /// No description provided for @breakLength.
+  ///
+  /// In fr, this message translates to:
+  /// **'Durée de pause'**
+  String get breakLength;
+
+  /// No description provided for @reviewAgain.
+  ///
+  /// In fr, this message translates to:
+  /// **'À revoir demain'**
+  String get reviewAgain;
+
+  /// No description provided for @reviewKnown.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je savais'**
+  String get reviewKnown;
+
+  /// No description provided for @reviewDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Révision terminée. Prochaine fiche le'**
+  String get reviewDone;
+
+  /// No description provided for @aiEstimateBasis.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le modèle utilise la dernière note, la moyenne précédente et le rang de l’évaluation. Avec peu de notes ou un changement de difficulté, l’estimation peut être peu fiable.'**
+  String get aiEstimateBasis;
+
+  /// No description provided for @revisionCascade.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les examens, fiches et résultats d’entraînement associés seront aussi supprimés.'**
+  String get revisionCascade;
+
+  /// No description provided for @timerRemaining.
+  ///
+  /// In fr, this message translates to:
+  /// **'Temps restant'**
+  String get timerRemaining;
+
+  /// No description provided for @revisionDeleteCounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suppression définitive de {exams} examen(s), {decks} paquet(s) de fiches et {attempts} tentative(s).'**
+  String revisionDeleteCounts(int exams, int decks, int attempts);
 }
 
 class _AppLocalizationsDelegate

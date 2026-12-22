@@ -162,6 +162,9 @@ def _sources(answer: str, sources: list[dict]):
             return match[0]
         return ""
 
+    # Normalize grouped references before validating each source index.
+    answer = re.sub(r"\[(\d{1,5}(?:\s*,\s*\d{1,5})+)\]",
+                    lambda m: "".join(f"[{v.strip()}]" for v in m[1].split(",")), answer)
     answer = re.sub(r"\[(\d{1,5})\]", validate, answer).strip()
     return answer, [s for s in sources if s["index"] in used]
 

@@ -107,7 +107,12 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('module-sort')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Meilleure moyenne'));
+    await tester.tap(
+      find.ancestor(
+        of: find.text('Meilleure moyenne'),
+        matching: find.byWidgetPredicate((w) => w is CheckedPopupMenuItem),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(
@@ -122,6 +127,7 @@ void main() {
     final module = testModule().copyWith(
       assessmentsCount: 3,
       studySessionsCount: 5,
+      revisionCounts: const {"exams": 2, "decks": 4, "attempts": 7},
     );
     await tester.pumpWidget(_app(MemoryModulesRepository(modules: [module])));
     await tester.pumpAndSettle();
@@ -129,6 +135,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Supprimer'));
     await tester.pumpAndSettle();
+    expect(
+      find.textContaining(
+        '2 examen(s), 4 paquet(s) de fiches et 7 tentative(s)',
+      ),
+      findsOneWidget,
+    );
     expect(
       find.text('Évaluations supprimées : 3. Séances supprimées : 5.'),
       findsOneWidget,

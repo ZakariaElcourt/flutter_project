@@ -256,6 +256,7 @@ def test_only_upload_can_set_a_new_managed_avatar(
     url = client.post(
         "/profile/avatar", files={"file": ("owner.png", _PNG_BYTES, "image/png")}
     ).json()["avatar_url"]
+    assert client.get(url, headers={"Authorization": ""}).status_code == 401
     unchanged = client.put("/profile/", json={"full_name": "Ada", "avatar_url": url})
     assert unchanged.status_code == 200
     assert unchanged.json()["avatar_url"] == url
@@ -266,6 +267,7 @@ def test_only_upload_can_set_a_new_managed_avatar(
         "/profile/", json={**other_profile, "avatar_url": url}, headers=other
     ).status_code == 422
     assert client.post("/profile/", json=other_profile, headers=other).status_code == 201
+    assert client.get(url, headers=other).status_code == 404
     assert client.put("/profile/", json={"avatar_url": url}, headers=other).status_code == 422
     assert client.get("/profile/", headers=other).json()["avatar_url"] == other_profile["avatar_url"]
     assert client.get(url).content == _PNG_BYTES
@@ -300,7 +302,7 @@ def test_cleanup_keeps_an_avatar_owned_by_another_account(
         )
         assert changed.status_code == 200
         assert changed.json()["avatar_url"] != owner_url
-        assert client.get(changed.json()["avatar_url"]).content == _JPEG_BYTES
+        assert client.get(changed.json()["avatar_url"], headers=other).content == _JPEG_BYTES
     else:
         changed = client.put("/profile/", json={"avatar_url": None}, headers=other)
         assert changed.status_code == 200
@@ -321,3 +323,14 @@ def test_replacing_with_an_external_avatar_cleans_only_the_owned_file(
     assert changed.status_code == 200
     assert changed.json()["avatar_url"] == _profile_payload()["avatar_url"]
     assert client.get(first).status_code == 404
+
+
+def test_logout_invalidates_bearer(client, profile_session_factory):
+    from app.core.security import create_access_token
+    from app.models import User
+    with profile_session_factory() as db:
+        another_session = {"Authorization": "Bearer " + create_access_token(db.query(User).one().id)}
+    assert client.get("/dashboard/").status_code == 200
+    assert client.post("/auth/logout").status_code == 204
+    assert client.get("/dashboard/").status_code == 401
+    assert client.get("/dashboard/", headers=another_session).status_code == 200

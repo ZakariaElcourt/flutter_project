@@ -101,3 +101,21 @@ def test_corpus_followup_general_and_absence(corpus):
         assert result["mode"] == "document" and not result["sources"]
         assert "ne trouve pas" in result["content"]
     assert len(calls) == count
+
+
+def test_phrase_priority_and_grouped_citations():
+    from app.services.chat_documents import select_passages
+    from app.api.chat import _sources
+    rows = [dict(excerpt=text, vector={}, page=i) for i, text in enumerate(
+        ["réseau très profond neuronal", "réseau neuronal", "réseau neuronal"], 1)]
+    assert [x["page"] for x in select_passages("réseau neuronal", rows)] == [2, 1]
+    sources = [{"index": 1}, {"index": 2}]
+    assert _sources("A [1, 2, 9]", sources) == ("A [1][2]", sources)
+
+
+def test_pdf_citations_respect_requested_page():
+    from app.services.chat_documents import select_passages
+    rows = [dict(excerpt="réseau neuronal", page=i, vector={}) for i in [1, 2]]
+    for question in ["réseau neuronal page 2", "réseau neuronal p. 2", "الصفحة ٢"]:
+        assert select_passages(question, rows) == rows[1:]
+    assert select_passages("page 3", rows, summary=True) == []

@@ -10,3 +10,5 @@ app/ml/saved_models/*
 
 *.chat.sqlite3
 *.chat.sqlite3-*
+
+.cache/pytest/

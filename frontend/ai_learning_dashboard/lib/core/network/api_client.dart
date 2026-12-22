@@ -54,6 +54,23 @@ class ApiClient {
 
   String? get authToken => _authToken;
 
+  Map<String, String>? avatarHeaders(String url) {
+    final uri = Uri.tryParse(url);
+    final token = _authToken;
+    if (token == null ||
+        uri == null ||
+        !uri.hasAuthority ||
+        uri.scheme != _baseUri.scheme ||
+        uri.host != _baseUri.host ||
+        uri.port != _baseUri.port ||
+        uri.userInfo.isNotEmpty ||
+        !RegExp(r'^/uploads/avatars/user_[0-9]+_[a-f0-9]{32}\.(png|jpeg|jpg)$')
+            .hasMatch(uri.path)) {
+      return null;
+    }
+    return {'Authorization': 'Bearer $token'};
+  }
+
   void setAuthToken(String? token) {
     final normalized = token?.trim();
     final nextToken = (normalized == null || normalized.isEmpty)

@@ -1632,4 +1632,316 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get studentInsightsNoAdvice =>
       'Aucun conseil personnalisé à afficher pour le moment.';
+
+  @override
+  String get revisionTitle => 'Mes révisions';
+
+  @override
+  String get revisionDesc => 'Planning, Pomodoro, quiz PDF et coach';
+
+  @override
+  String get revisionCancel => 'Annuler';
+
+  @override
+  String get revisionDelete => 'Supprimer';
+
+  @override
+  String get revisionRelated =>
+      'Les résultats associés seront aussi supprimés.';
+
+  @override
+  String get revisionFinal => 'Cette action est définitive.';
+
+  @override
+  String get revisionExam => 'Examen';
+
+  @override
+  String get revisionEnd => 'Fin';
+
+  @override
+  String get revisionStart => 'Début';
+
+  @override
+  String get revisionEdit => 'Modifier';
+
+  @override
+  String get revisionNewExam => 'Nouvel examen';
+
+  @override
+  String get revisionNewTerm => 'Nouveau semestre';
+
+  @override
+  String get revisionExamTitle => 'Intitulé de l’examen';
+
+  @override
+  String get revisionTermName => 'Nom du semestre';
+
+  @override
+  String get revisionSave => 'Enregistrer';
+
+  @override
+  String get revisionAdd => 'Ajouter';
+
+  @override
+  String get revisionAddTerm => 'Ajouter un semestre';
+
+  @override
+  String get revisionNeedModule =>
+      'Crée un module dans l’onglet Modules pour ajouter des examens.';
+
+  @override
+  String get revisionAddExam => 'Ajouter un examen';
+
+  @override
+  String get revisionFree => 'Pomodoro libre';
+
+  @override
+  String get revisionResumeSession => 'Retrouver ma séance';
+
+  @override
+  String revisionBegin(int minutes) {
+    return 'Démarrer · $minutes min';
+  }
+
+  @override
+  String get revisionWeek => 'Les sept prochains jours';
+
+  @override
+  String get revisionCriteria =>
+      'Priorités selon les échéances, les coefficients, les notes, les erreurs et le temps déjà étudié.';
+
+  @override
+  String get revisionGoal =>
+      'Objectif du jour atteint. Pense à faire une pause.';
+
+  @override
+  String get revisionNoPlan =>
+      'Ajoute un examen à venir dans Agenda pour obtenir un planning.';
+
+  @override
+  String get revisionGemini => 'Exercices avec Gemini';
+
+  @override
+  String get revisionConsent =>
+      'Envoyer des extraits de ce PDF à Gemini pour créer des questions et des explications ? Utilise uniquement un document autorisé et non confidentiel.';
+
+  @override
+  String get revisionContinue => 'Continuer';
+
+  @override
+  String get revisionLimit => 'PDF de 5 Mo maximum.';
+
+  @override
+  String get revisionExercises => 'Exercices à partir du cours';
+
+  @override
+  String get revisionPdfInfo =>
+      'PDF texte · 5 Mo et 100 pages maximum. Le serveur conserve les exercices et leurs corrigés. L’import standard reste local.';
+
+  @override
+  String get revisionFirst => 'Ajoute d’abord un module.';
+
+  @override
+  String get revisionImport => 'Importer un PDF';
+
+  @override
+  String get revisionDisabled => 'Mode IA désactivé sur le serveur.';
+
+  @override
+  String get revisionQuiz => 'Quiz';
+
+  @override
+  String get revisionFlash => 'Flashcards';
+
+  @override
+  String get revisionMock => 'Examen blanc';
+
+  @override
+  String get revisionAdvice => 'Conseil personnalisé';
+
+  @override
+  String get revisionSend =>
+      'Envoyer à Gemini les temps de travail, le nombre de tentatives, le taux de réussite, la moyenne la plus faible et le délai avant examen ? Aucun nom ni contenu du PDF ne sera envoyé.';
+
+  @override
+  String get revisionAsk => 'Demander';
+
+  @override
+  String get revisionSummary => 'Bilan des 7 derniers jours';
+
+  @override
+  String get revisionNextAction => 'Prochaine action';
+
+  @override
+  String get revisionNeedData =>
+      'Ajoute des notes ou un examen pour obtenir une priorité.';
+
+  @override
+  String get revisionMistakes =>
+      'Reprends tes erreurs avec les flashcards avant un nouvel essai.';
+
+  @override
+  String get revisionCoachAi => 'Conseil IA · Gemini';
+
+  @override
+  String get revisionResults => 'Derniers résultats';
+
+  @override
+  String get revisionNoResults =>
+      'Tes quiz et examens blancs apparaîtront ici.';
+
+  @override
+  String get revisionAgenda => 'Agenda';
+
+  @override
+  String get revisionPlanning => 'Planning';
+
+  @override
+  String get revisionPdf => 'Cours PDF';
+
+  @override
+  String get revisionCoach => 'Coach';
+
+  @override
+  String revisionBreak(int minutes) {
+    return 'Pause · $minutes min';
+  }
+
+  @override
+  String revisionFocus(int minutes) {
+    return 'Concentration · $minutes min';
+  }
+
+  @override
+  String get revisionBreakEnd => 'Pause terminée';
+
+  @override
+  String get revisionFocusEnd => 'Séance terminée';
+
+  @override
+  String get revisionPause => 'Suspendre';
+
+  @override
+  String get revisionResume => 'Reprendre';
+
+  @override
+  String get revisionNew => 'Nouvelle séance';
+
+  @override
+  String get revisionRetrySave => 'Réessayer l’enregistrement';
+
+  @override
+  String get revisionStop => 'Arrêter le cycle';
+
+  @override
+  String get revisionNative =>
+      'Le minuteur continue sur Android. Rouvre le planning pour retrouver ta séance.';
+
+  @override
+  String get revisionOpen => 'Garde cet écran ouvert pour terminer la séance.';
+
+  @override
+  String get revisionSaved => 'Résultat enregistré dans le coach';
+
+  @override
+  String get revisionFinish => 'Terminer';
+
+  @override
+  String get revisionRetry => 'Réessayer';
+
+  @override
+  String get revisionTime =>
+      '1 min par question en moyenne. Correction à la fin.';
+
+  @override
+  String get revisionFlip => 'Retourner la carte';
+
+  @override
+  String get revisionCorrect => 'Bonne réponse !';
+
+  @override
+  String get revisionPrevious => 'Précédente';
+
+  @override
+  String get revisionNext => 'Suivante';
+
+  @override
+  String get revisionFailure =>
+      'Action impossible. Vérifie la connexion et les données saisies.';
+
+  @override
+  String get revisionToday => 'Pomodoros réalisés aujourd’hui';
+
+  @override
+  String get revisionDaily => 'min par jour';
+
+  @override
+  String get revisionOn => 'examen le';
+
+  @override
+  String get revisionCards => 'fiches';
+
+  @override
+  String get revisionMinutes => 'min';
+
+  @override
+  String get revisionVs => 'min par rapport aux 7 jours précédents';
+
+  @override
+  String get revisionRate => 'de réussite';
+
+  @override
+  String get revisionTries => 'essais';
+
+  @override
+  String get revisionWeak => 'À renforcer';
+
+  @override
+  String get revisionReview => 'Revoir';
+
+  @override
+  String get revisionRecorded => 'séance(s) enregistrée(s)';
+
+  @override
+  String get revisionYour => 'Ta réponse';
+
+  @override
+  String get revisionSolution => 'Correction';
+
+  @override
+  String get revisionPage => 'Page';
+
+  @override
+  String get revisionExpected => 'Réponse attendue';
+
+  @override
+  String get workLength => 'Durée de concentration';
+
+  @override
+  String get breakLength => 'Durée de pause';
+
+  @override
+  String get reviewAgain => 'À revoir demain';
+
+  @override
+  String get reviewKnown => 'Je savais';
+
+  @override
+  String get reviewDone => 'Révision terminée. Prochaine fiche le';
+
+  @override
+  String get aiEstimateBasis =>
+      'Le modèle utilise la dernière note, la moyenne précédente et le rang de l’évaluation. Avec peu de notes ou un changement de difficulté, l’estimation peut être peu fiable.';
+
+  @override
+  String get revisionCascade =>
+      'Les examens, fiches et résultats d’entraînement associés seront aussi supprimés.';
+
+  @override
+  String get timerRemaining => 'Temps restant';
+
+  @override
+  String revisionDeleteCounts(int exams, int decks, int attempts) {
+    return 'Suppression définitive de $exams examen(s), $decks paquet(s) de fiches et $attempts tentative(s).';
+  }
 }

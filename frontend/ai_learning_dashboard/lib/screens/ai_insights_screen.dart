@@ -378,6 +378,7 @@ class _Performance extends StatelessWidget {
                     ?.copyWith(color: c.violet, fontWeight: FontWeight.w800),
               ),
               _BodyText(l10n.studentInsightsEstimate),
+              _BodyText(l10n.aiEstimateBasis),
             ],
           )
         else

@@ -28,7 +28,7 @@ def provider() -> tuple[str, str, bool]:
     return _GEMINI_URL, model, False
 
 
-def complete(system: str, question: str, history: list[dict]) -> str:
+def complete(system: str, question: str, history: list[dict], *, json_mode: bool = False) -> str:
     base, model, _ = provider()
     key = os.getenv("API_GEMINI", "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
@@ -53,6 +53,8 @@ def complete(system: str, question: str, history: list[dict]) -> str:
         "contents": turns,
         "generationConfig": {"maxOutputTokens": limit, "temperature": temperature},
     }
+    if json_mode:
+        payload["generationConfig"].update(responseMimeType="application/json", maxOutputTokens=4096)
     req = Request(
         f"{base}/{model}:generateContent",
         data=json.dumps(payload).encode("utf-8"),
@@ -75,6 +77,10 @@ def complete(system: str, question: str, history: list[dict]) -> str:
             if truncated:
                 raise ChatUnavailable("Gemini a atteint la limite de longueur avant de fournir une réponse.")
             raise ChatUnavailable("Gemini n’a pas renvoyé de texte pour cette demande.")
+        if json_mode:
+            if truncated or len(answer) > 24000:
+                raise ChatUnavailable("Réponse incomplète. Essaie un PDF plus court.")
+            return answer
         if truncated:
             suffix = "\n\n" + _TRUNCATION_NOTICE
             return answer[:8000 - len(suffix)].rstrip() + suffix

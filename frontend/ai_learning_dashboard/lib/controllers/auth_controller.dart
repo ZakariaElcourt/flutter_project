@@ -140,10 +140,21 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    await _clearSession();
-    _errorMessage = null;
-    _status = AuthStatus.unauthenticated;
-    notifyListeners();
+    try {
+      if (_apiClient.authToken != null) {
+        await _apiClient.post(
+          '/auth/logout',
+          timeout: const Duration(seconds: 4),
+        );
+      }
+    } on ApiException {
+      // Local sign-out must still work when the server cannot be reached.
+    } finally {
+      await _clearSession();
+      _errorMessage = null;
+      _status = AuthStatus.unauthenticated;
+      notifyListeners();
+    }
   }
 
   void handleUnauthorized() {
